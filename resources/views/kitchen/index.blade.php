@@ -5,14 +5,14 @@
 
 @section('content')
     <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <span>Recent Orders</span>
-            <div>
-                <a href="{{ route('reports.kitchen') }}" class="btn btn-sm btn-outline-secondary me-2">
-                    <i class="fas fa-print"></i> Generate Report
+        <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <span class="fw-bold">Recent Orders</span>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ route('reports.kitchen') }}" class="btn btn-sm btn-outline-secondary">
+                    <i class="fas fa-print me-1"></i> Generate Report
                 </a>
                 <a href="{{ route('kitchen.create') }}" class="btn btn-sm btn-primary">
-                    <i class="fas fa-plus"></i> New Order
+                    <i class="fas fa-plus me-1"></i> New Order
                 </a>
             </div>
         </div>

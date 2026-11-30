@@ -65,7 +65,7 @@
                             </form>
                         @elseif($booking->status == 'checked_in')
                             <form action="{{ route('bookings.check-out', $booking) }}" method="POST" class="d-inline"
-                                onsubmit="return confirm('Are you sure you want to check out this guest? This will generate their final bill and mark the room for cleaning.');">
+                                data-confirm="Are you sure you want to check out this guest? This will generate their final bill and mark the room for cleaning." data-confirm-title="Confirm Guest Check Out" data-confirm-btn="Yes, Check Out & Generate Bill">
                                 @csrf
                                 <button type="submit" class="btn btn-warning">
                                     <i class="fas fa-sign-out-alt"></i> Check Out Guest (Generate Bill)

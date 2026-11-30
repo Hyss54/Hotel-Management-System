@@ -5,6 +5,18 @@
 
 @section('content')
 
+    @if(isset($pendingRequests) && $pendingRequests->count() > 0)
+        <div class="alert alert-info border-info d-flex align-items-center justify-content-between mb-4 shadow-sm">
+            <div>
+                <i class="fas fa-clock fa-lg me-2 text-info"></i>
+                <strong>Pending Admin Approvals:</strong> There {{ $pendingRequests->count() === 1 ? 'is' : 'are' }} <strong>{{ $pendingRequests->count() }}</strong> bar inventory modification request(s) awaiting Admin approval.
+            </div>
+            @can('approve-item-modifications')
+                <a href="{{ route('approvals.index', ['type' => 'bar']) }}" class="btn btn-sm btn-info text-white fw-bold">Review Requests</a>
+            @endcan
+        </div>
+    @endif
+
     {{-- Expiry Alert Banner --}}
     @php
         $expiredCount     = $items->filter(fn($i) => $i->isExpired())->count();
@@ -105,7 +117,7 @@
                                         <a href="{{ route('bar-items.edit', $item) }}" class="btn btn-sm btn-outline-primary" title="Edit Item">
                                             <i class="fas fa-edit"></i>
                                         </a>
-                                        <form action="{{ route('bar-items.destroy', $item) }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this item?')">
+                                        <form action="{{ route('bar-items.destroy', $item) }}" method="POST" class="d-inline" data-confirm="Are you sure you want to delete '{{ $item->name }}' from bar inventory?" data-confirm-title="Delete Bar Item" data-confirm-btn="Yes, Delete Item">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Item">

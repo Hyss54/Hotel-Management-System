@@ -5,11 +5,11 @@
 
 @section('content')
     <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <span>All Rooms</span>
+        <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <span class="fw-bold">All Rooms</span>
             @can('manage-rooms')
             <a href="{{ route('rooms.create') }}" class="btn btn-sm btn-primary">
-                <i class="fas fa-plus"></i> Add Room
+                <i class="fas fa-plus me-1"></i> Add Room
             </a>
             @endcan
         </div>

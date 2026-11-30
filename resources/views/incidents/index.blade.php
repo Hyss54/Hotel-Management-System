@@ -5,11 +5,11 @@
 
 @section('content')
     <div class="card shadow-sm">
-        <div class="card-header bg-white d-flex justify-content-between align-items-center">
-            <h5 class="mb-0">Reports List</h5>
+        <div class="card-header bg-white d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <h6 class="mb-0 fw-bold">Reports List</h6>
             @can('manage-incidents')
             <a href="{{ route('incidents.create') }}" class="btn btn-danger btn-sm">
-                <i class="fas fa-plus-circle"></i> Log New Incident
+                <i class="fas fa-plus-circle me-1"></i> Log New Incident
             </a>
             @endcan
         </div>
@@ -44,7 +44,11 @@
                                     </div>
                                 </td>
                                 <td>
-                                    {{ $incident->customer->name }} <br>
+                                    @if($incident->customer)
+                                        {{ $incident->customer->name }} <br>
+                                    @else
+                                        <span class="text-muted fst-italic">General / No Guest</span><br>
+                                    @endif
                                     @if($incident->room)
                                         <span class="badge bg-light text-dark">Room {{ $incident->room->room_number }}</span>
                                     @endif

@@ -37,7 +37,7 @@
                 </form>
                 @if(auth()->check() && auth()->user()->hasRole('admin'))
                     <form action="{{ route('audit-logs.clear') }}" method="POST"
-                        onsubmit="return confirm('Are you sure you want to clear ALL audit logs? This action cannot be undone.');">
+                        data-confirm="Are you sure you want to clear ALL audit logs? This action cannot be undone." data-confirm-title="Clear Audit Logs" data-confirm-btn="Yes, Clear All Logs">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-danger btn-sm text-nowrap">

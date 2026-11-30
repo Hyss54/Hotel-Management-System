@@ -80,7 +80,7 @@
                             <i class="fas fa-edit me-1"></i> Edit Item
                         </a>
                         <form action="{{ route('bar-items.destroy', $barItem) }}" method="POST" class="d-inline"
-                            onsubmit="return confirm('Are you sure you want to delete this item?')">
+                            data-confirm="Are you sure you want to delete '{{ $barItem->name }}'?" data-confirm-title="Delete Bar Item" data-confirm-btn="Yes, Delete Item">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-danger">

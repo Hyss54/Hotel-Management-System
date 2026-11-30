@@ -5,10 +5,10 @@
 
 @section('content')
     <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <span>Recent Bills</span>
+        <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <span class="fw-bold">Recent Bills</span>
             <a href="{{ route('bills.create') }}" class="btn btn-sm btn-primary">
-                <i class="fas fa-plus"></i> Generate Bill
+                <i class="fas fa-plus me-1"></i> Generate Bill
             </a>
         </div>
         <div class="card-body p-0">

@@ -71,4 +71,23 @@ class Booking extends Model
     {
         return $this->hasOne(Bill::class);
     }
+
+    /**
+     * Scope query to find overlapping bookings for a room and date range.
+     */
+    public function scopeOverlapping($query, $roomId, $checkInDate, $checkOutDate, $excludeBookingId = null)
+    {
+        $checkIn = \Carbon\Carbon::parse($checkInDate)->format('Y-m-d');
+        $checkOut = \Carbon\Carbon::parse($checkOutDate)->format('Y-m-d');
+
+        return $query->where('room_id', $roomId)
+            ->whereIn('status', ['reserved', 'checked_in'])
+            ->where(function ($q) use ($checkIn, $checkOut) {
+                $q->whereDate('check_in_date', '<', $checkOut)
+                  ->whereDate('check_out_date', '>', $checkIn);
+            })
+            ->when($excludeBookingId, function ($q) use ($excludeBookingId) {
+                $q->where('id', '!=', $excludeBookingId);
+            });
+    }
 }

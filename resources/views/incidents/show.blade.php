@@ -63,14 +63,20 @@
             <div class="card shadow-sm mb-4">
                 <div class="card-header bg-light">Guest Information</div>
                 <div class="card-body">
-                    <h6 class="mb-1">{{ $incident->customer->name }}</h6>
-                    <p class="mb-3 text-muted"><i class="fas fa-phone small me-1"></i> {{ $incident->customer->phone }}</p>
+                    @if($incident->customer)
+                        <h6 class="mb-1">{{ $incident->customer->name }}</h6>
+                        <p class="mb-3 text-muted"><i class="fas fa-phone small me-1"></i> {{ $incident->customer->phone }}</p>
 
-                    @if($incident->customer->emergency_contact_name)
-                        <div class="alert alert-warning p-2 small mb-3">
-                            <i class="fas fa-exclamation-circle me-1"></i> <strong>ICE:</strong>
-                            {{ $incident->customer->emergency_contact_name }}<br>
-                            <span class="ms-4">{{ $incident->customer->emergency_contact_phone }}</span>
+                        @if($incident->customer->emergency_contact_name)
+                            <div class="alert alert-warning p-2 small mb-3">
+                                <i class="fas fa-exclamation-circle me-1"></i> <strong>ICE:</strong>
+                                {{ $incident->customer->emergency_contact_name }}<br>
+                                <span class="ms-4">{{ $incident->customer->emergency_contact_phone }}</span>
+                            </div>
+                        @endif
+                    @else
+                        <div class="text-muted fst-italic mb-3">
+                            <i class="fas fa-info-circle me-1"></i> No specific guest attached to this incident report.
                         </div>
                     @endif
 

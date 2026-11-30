@@ -4,7 +4,8 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite --no-clearScreen"
+        "dev": "vite --no-clearScreen",
+        "test": "php artisan test"
     },
     "devDependencies": {
         "@tailwindcss/forms": "^0.5.2",

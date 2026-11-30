@@ -5,28 +5,27 @@
 
 @section('content')
     <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <ul class="nav nav-tabs card-header-tabs">
+        <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <ul class="nav nav-tabs card-header-tabs mb-0">
                 <li class="nav-item">
-                    <a class="nav-link active" aria-current="true" href="{{ route('customers.index') }}">Guests /
-                        Customers</a>
+                    <a class="nav-link active" aria-current="true" href="{{ route('customers.index') }}">Guests / Customers</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" href="{{ route('organizations.index') }}">Organizations</a>
                 </li>
             </ul>
             <a href="{{ route('customers.create') }}" class="btn btn-sm btn-primary">
-                <i class="fas fa-plus"></i> Add Customer
+                <i class="fas fa-plus me-1"></i> Add Customer
             </a>
         </div>
 
         <div class="card-body border-bottom bg-light">
-            <form method="GET" class="row gx-2 gy-2 align-items-center">
-                <div class="col-auto">
+            <form method="GET" class="row g-2 align-items-center">
+                <div class="col-12 col-sm-auto">
                     <input type="text" name="search" class="form-control form-control-sm"
                         placeholder="Search name, phone, email..." value="{{ request('search') }}">
                 </div>
-                <div class="col-auto">
+                <div class="col-12 col-sm-auto">
                     <select name="type" class="form-select form-select-sm">
                         <option value="">All Types</option>
                         <option value="individual" {{ request('type') == 'individual' ? 'selected' : '' }}>Individual</option>
@@ -34,9 +33,9 @@
                             Organization Guest</option>
                     </select>
                 </div>
-                <div class="col-auto">
-                    <button type="submit" class="btn btn-sm btn-secondary">Filter</button>
-                    <a href="{{ route('customers.index') }}" class="btn btn-sm btn-outline-secondary">Clear</a>
+                <div class="col-12 col-sm-auto d-flex gap-2">
+                    <button type="submit" class="btn btn-sm btn-secondary flex-fill"><i class="fas fa-filter me-1"></i> Filter</button>
+                    <a href="{{ route('customers.index') }}" class="btn btn-sm btn-outline-secondary flex-fill">Clear</a>
                 </div>
             </form>
         </div>

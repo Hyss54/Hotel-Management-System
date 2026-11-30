@@ -86,11 +86,158 @@ class ReportController extends Controller
 
     public function customers(Request $request)
     {
-        $query = Customer::withCount('bookings')->with('organization')->latest();
-        if ($request->search)
-            $query->where('name', 'like', "%{$request->search}%");
-        $customers = $query->paginate(30)->withQueryString();
-        return view('reports.customers', compact('customers'));
+        $query = Booking::with(['customer.organization', 'room.roomType'])->latest('check_in_date');
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('booking_number', 'like', "%{$search}%")
+                  ->orWhereHas('customer', function ($cq) use ($search) {
+                      $cq->where('name', 'like', "%{$search}%")
+                         ->orWhere('phone', 'like', "%{$search}%")
+                         ->orWhere('email', 'like', "%{$search}%");
+                  })
+                  ->orWhereHas('customer.organization', function ($oq) use ($search) {
+                      $oq->where('name', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        if ($request->filled('from')) {
+            $query->whereDate('check_in_date', '>=', $request->from);
+        }
+
+        if ($request->filled('to')) {
+            $query->whereDate('check_out_date', '<=', $request->to);
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->filled('organization_id')) {
+            $query->whereHas('customer', function ($q) use ($request) {
+                $q->where('organization_id', $request->organization_id);
+            });
+        }
+
+        $bookings = $query->paginate(30)->withQueryString();
+        $organizations = Organization::orderBy('name')->get();
+
+        return view('reports.customers', compact('bookings', 'organizations'));
+    }
+
+    public function exportCustomersExcel(Request $request)
+    {
+        $query = Booking::with(['customer.organization', 'room.roomType'])->latest('check_in_date');
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('booking_number', 'like', "%{$search}%")
+                  ->orWhereHas('customer', function ($cq) use ($search) {
+                      $cq->where('name', 'like', "%{$search}%")
+                         ->orWhere('phone', 'like', "%{$search}%")
+                         ->orWhere('email', 'like', "%{$search}%");
+                  })
+                  ->orWhereHas('customer.organization', function ($oq) use ($search) {
+                      $oq->where('name', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        if ($request->filled('from')) {
+            $query->whereDate('check_in_date', '>=', $request->from);
+        }
+
+        if ($request->filled('to')) {
+            $query->whereDate('check_out_date', '<=', $request->to);
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->filled('organization_id')) {
+            $query->whereHas('customer', function ($q) use ($request) {
+                $q->where('organization_id', $request->organization_id);
+            });
+        }
+
+        $bookings = $query->get();
+
+        $fileName = 'Guest_Report_' . now()->format('Y-m-d_His') . '.csv';
+
+        $headers = [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
+            'Pragma' => 'no-cache',
+            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
+            'Expires' => '0',
+        ];
+
+        $columns = [
+            'Booking Ref',
+            'Guest Name',
+            'Contact Phone',
+            'Contact Email',
+            'Guest Type',
+            'Organization',
+            'Room Number',
+            'Room Type',
+            'Check-In Date',
+            'Check-Out Date',
+            'Nights',
+            'Adults',
+            'Children',
+            'Status',
+            'Room Charge (GHS)',
+        ];
+
+        $callback = function () use ($bookings, $columns) {
+            $file = fopen('php://output', 'w');
+            // Write UTF-8 BOM so Microsoft Excel opens cleanly with proper unicode support
+            fputs($file, "\xEF\xBB\xBF");
+            fputcsv($file, $columns);
+
+            $sanitize = function (array $row): array {
+                return array_map(function ($val) {
+                    $str = (string) ($val ?? '');
+                    if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"])) {
+                        return "'" . $str;
+                    }
+                    return $str;
+                }, $row);
+            };
+
+            foreach ($bookings as $booking) {
+                $customer = $booking->customer;
+                $room = $booking->room;
+                $orgName = $customer?->organization?->name ?? ($customer?->type === 'organization' ? 'Corporate' : 'Individual');
+
+                fputcsv($file, $sanitize([
+                    $booking->booking_number,
+                    $customer?->name ?? 'N/A',
+                    $customer?->phone ?? 'N/A',
+                    $customer?->email ?? 'N/A',
+                    ucfirst($customer?->type ?? 'Individual'),
+                    $orgName,
+                    $room?->room_number ?? 'N/A',
+                    $room?->roomType?->name ?? 'N/A',
+                    $booking->check_in_date ? $booking->check_in_date->format('Y-m-d') : 'N/A',
+                    $booking->check_out_date ? $booking->check_out_date->format('Y-m-d') : 'N/A',
+                    $booking->nights,
+                    $booking->adults,
+                    $booking->children,
+                    ucfirst(str_replace('_', ' ', $booking->status)),
+                    number_format($booking->room_charge, 2, '.', ''),
+                ]));
+            }
+
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
     }
 
     public function kitchen(Request $request)

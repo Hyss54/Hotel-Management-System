@@ -18,8 +18,10 @@ class IncidentFlowTest extends TestCase
     {
         parent::setUp();
         $this->user = User::factory()->create();
-        // Assuming roles are handled via spatie/laravel-permission as seen in composer.json
-        // For simplicity in this test, we'll just authenticate the user.
+        $this->user->givePermissionTo([
+            \Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'view-incidents', 'guard_name' => 'web']),
+            \Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'manage-incidents', 'guard_name' => 'web']),
+        ]);
     }
 
     public function test_user_can_view_incidents_index()
@@ -60,6 +62,45 @@ class IncidentFlowTest extends TestCase
 
         $response->assertRedirect();
         $this->assertEquals('resolved', $incident->fresh()->status);
+    }
+
+    public function test_user_can_create_incident_without_customer()
+    {
+        $room = Room::factory()->create(['is_active' => true]);
+
+        $data = [
+            'customer_id' => null,
+            'room_id' => $room->id,
+            'title' => 'General Maintenance Incident',
+            'description' => 'Hallway light fixture flickering',
+            'severity' => 'low',
+        ];
+
+        $response = $this->actingAs($this->user)->post(route('incidents.store'), $data);
+
+        $response->assertRedirect(route('incidents.index'));
+        $this->assertDatabaseHas('incidents', [
+            'title' => 'General Maintenance Incident',
+            'customer_id' => null,
+            'severity' => 'low',
+        ]);
+    }
+
+    public function test_user_can_view_incident_without_customer()
+    {
+        $incident = Incident::factory()->create([
+            'customer_id' => null,
+            'title' => 'General Issue',
+            'description' => 'AC in lobby not cooling',
+        ]);
+
+        $indexResponse = $this->actingAs($this->user)->get(route('incidents.index'));
+        $indexResponse->assertStatus(200);
+        $indexResponse->assertSee('General / No Guest');
+
+        $showResponse = $this->actingAs($this->user)->get(route('incidents.show', $incident));
+        $showResponse->assertStatus(200);
+        $showResponse->assertSee('No specific guest attached to this incident report');
     }
 
     public function test_user_can_edit_incident()

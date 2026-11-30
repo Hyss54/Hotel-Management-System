@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Department;
+use App\Models\FoodItem;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\User;
@@ -32,6 +33,8 @@ class DatabaseSeeder extends Seeder
             'update-room-status',
             'manage-kitchen-orders',
             'view-kitchen-orders',
+            'manage-food-menu',
+            'view-food-menu',
             'manage-laundry-orders',
             'view-laundry-orders',
             'generate-bills',
@@ -54,6 +57,7 @@ class DatabaseSeeder extends Seeder
             'update-housekeeping-status',
             'manage-laundry-items',
             'view-laundry-items',
+            'approve-item-modifications',
         ];
         foreach ($permissions as $perm) {
             Permission::firstOrCreate(['name' => $perm, 'guard_name' => 'web']);
@@ -77,6 +81,8 @@ class DatabaseSeeder extends Seeder
             'manage-payments',
             'view-reports',
             'view-kitchen-orders',
+            'view-food-menu',
+            'manage-food-menu',
             'view-laundry-orders',
             'view-bar-orders',
             'manage-bar-orders',
@@ -93,6 +99,8 @@ class DatabaseSeeder extends Seeder
             'view-dashboard',
             'manage-kitchen-orders',
             'view-kitchen-orders',
+            'manage-food-menu',
+            'view-food-menu',
             'view-department-reports',
             'view-customers',
         ]);
@@ -126,6 +134,8 @@ class DatabaseSeeder extends Seeder
             'view-customers',
             'view-rooms',
             'view-kitchen-orders',
+            'view-food-menu',
+            'manage-food-menu',
             'view-laundry-orders',
             'view-audit-logs',
             'view-incidents',
@@ -192,6 +202,24 @@ class DatabaseSeeder extends Seeder
         ];
         foreach ($rooms as $room) {
             Room::firstOrCreate(['room_number' => $room['room_number']], $room);
+        }
+
+        // 7. Food Menu Items
+        $foodMenuItems = [
+            ['name' => 'Jollof Rice with Fried Chicken', 'category' => 'Main Course', 'price' => 45.00, 'description' => 'Smoky West African Jollof rice served with crispy fried chicken and shito.'],
+            ['name' => 'Fried Rice with Grilled Tilapia', 'category' => 'Main Course', 'price' => 55.00, 'description' => 'Seasoned egg fried rice served with whole spicy grilled tilapia.'],
+            ['name' => 'Banku & Tilapia with Hot Pepper', 'category' => 'Soups & Stews', 'price' => 50.00, 'description' => 'Freshly prepared banku with charcoal grilled tilapia and raw pepper mix.'],
+            ['name' => 'Club Sandwich with French Fries', 'category' => 'Snacks & Appetizers', 'price' => 35.00, 'description' => 'Triple-decker toast with chicken, eggs, lettuce, tomato and crispy fries.'],
+            ['name' => 'Beef Burger & Chips', 'category' => 'Snacks & Appetizers', 'price' => 40.00, 'description' => 'Juicy beef patty with cheese, lettuce, tomato, pickles and potato fries.'],
+            ['name' => 'English Breakfast Special', 'category' => 'Breakfast', 'price' => 40.00, 'description' => 'Two eggs (fried/scrambled), sausages, baked beans, toasted bread and coffee/tea.'],
+            ['name' => 'Pancakes with Maple Syrup & Eggs', 'category' => 'Breakfast', 'price' => 30.00, 'description' => 'Fluffy pancakes served with syrup and scrambled eggs.'],
+            ['name' => 'Fresh Watermelon & Pineapple Juice', 'category' => 'Beverages', 'price' => 15.00, 'description' => '100% natural cold pressed fruit juice blend.'],
+            ['name' => 'Bottled Mineral Water (1.5L)', 'category' => 'Beverages', 'price' => 10.00, 'description' => 'Chilled premium bottled water.'],
+            ['name' => 'Hot Espresso / Cappuccino', 'category' => 'Beverages', 'price' => 18.00, 'description' => 'Freshly brewed coffee.'],
+        ];
+
+        foreach ($foodMenuItems as $item) {
+            FoodItem::firstOrCreate(['name' => $item['name']], $item);
         }
     }
 }

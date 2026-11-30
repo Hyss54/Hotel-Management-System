@@ -12,7 +12,7 @@ return new class extends Migration {
             $table->string('room_number')->unique();
             $table->foreignId('room_type_id')->constrained()->cascadeOnDelete();
             $table->integer('floor')->default(1);
-            $table->enum('status', ['available', 'occupied', 'maintenance', 'reserved'])->default('available');
+            $table->enum('status', ['available', 'occupied', 'maintenance', 'reserved', 'dirty', 'cleaning'])->default('available');
             $table->text('notes')->nullable();
             $table->boolean('is_active')->default(true);
             $table->timestamps();

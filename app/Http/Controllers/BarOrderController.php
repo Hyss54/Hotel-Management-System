@@ -32,22 +32,42 @@ class BarOrderController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
-            'customer_id' => 'required|exists:customers,id',
-            'items' => 'required|array|min:1',
-            'items.*.item_name' => 'required|string',
-            'items.*.quantity' => 'required|integer|min:1',
-            'items.*.unit_price' => 'required|numeric|min:0',
-        ]);
+        // Determine customer: existing or new walk-in
+        if ($request->customer_type === 'walkin') {
+            $request->validate([
+                'walk_in_name' => 'required|string|max:255',
+                'items'        => 'required|array|min:1',
+                'items.*.item_name'  => 'required|string',
+                'items.*.quantity'   => 'required|integer|min:1',
+                'items.*.unit_price' => 'required|numeric|min:0',
+            ]);
+            $walkIn = Customer::create([
+                'name'      => trim($request->walk_in_name),
+                'phone'     => $request->walk_in_phone ?: 'N/A',
+                'type'      => 'individual',
+                'is_active' => true,
+                'notes'     => 'Walk-in customer (bar sale)',
+            ]);
+            $customerId = $walkIn->id;
+        } else {
+            $request->validate([
+                'customer_id' => 'required|exists:customers,id',
+                'items'       => 'required|array|min:1',
+                'items.*.item_name'  => 'required|string',
+                'items.*.quantity'   => 'required|integer|min:1',
+                'items.*.unit_price' => 'required|numeric|min:0',
+            ]);
+            $customerId = $request->customer_id;
+        }
 
         $total = 0;
         $order = BarOrder::create([
             'order_number' => 'BO-' . strtoupper(Str::random(8)),
-            'booking_id' => $request->booking_id ?: null,
-            'customer_id' => $request->customer_id,
-            'created_by' => auth()->id(),
-            'notes' => $request->notes,
-            'status' => 'pending',
+            'booking_id'   => $request->booking_id ?: null,
+            'customer_id'  => $customerId,
+            'created_by'   => auth()->id(),
+            'notes'        => $request->notes,
+            'status'       => 'pending',
             'total_amount' => 0,
         ]);
 

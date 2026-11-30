@@ -11,9 +11,9 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        Schema::table('rooms', function (Blueprint $table) {
+        if (DB::getDriverName() === 'mysql') {
             DB::statement("ALTER TABLE rooms MODIFY COLUMN status ENUM('available', 'occupied', 'maintenance', 'reserved', 'dirty', 'cleaning') DEFAULT 'available'");
-        });
+        }
     }
 
     /**
@@ -21,8 +21,8 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::table('rooms', function (Blueprint $table) {
+        if (DB::getDriverName() === 'mysql') {
             DB::statement("ALTER TABLE rooms MODIFY COLUMN status ENUM('available', 'occupied', 'maintenance', 'reserved') DEFAULT 'available'");
-        });
+        }
     }
 };

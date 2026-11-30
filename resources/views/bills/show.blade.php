@@ -83,37 +83,67 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @if($bill->room_charge > 0)
-                                    <tr>
-                                        <td>Accommodation Charge
-                                            {{ $bill->booking ? '(' . $bill->booking->nights . ' nights)' : '' }}</td>
-                                        <td class="text-end">GH₵{{ number_format($bill->room_charge, 2) }}</td>
-                                    </tr>
-                                @endif
-                                @if($bill->kitchen_charge > 0)
-                                    <tr>
-                                        <td>Restaurant & Kitchen Orders</td>
-                                        <td class="text-end">GH₵{{ number_format($bill->kitchen_charge, 2) }}</td>
-                                    </tr>
-                                @endif
-                                @if($bill->laundry_charge > 0)
-                                    <tr>
-                                        <td>Laundry Services</td>
-                                        <td class="text-end">GH₵{{ number_format($bill->laundry_charge, 2) }}</td>
-                                    </tr>
-                                @endif
-                                @if($bill->bar_charge > 0)
-                                    <tr>
-                                        <td>Bar & Drink Orders</td>
-                                        <td class="text-end">GH₵{{ number_format($bill->bar_charge, 2) }}</td>
-                                    </tr>
-                                @endif
-                                @if($bill->other_charges > 0)
-                                    <tr>
-                                        <td>Other Services / Charges</td>
-                                        <td class="text-end">GH₵{{ number_format($bill->other_charges, 2) }}</td>
-                                    </tr>
-                                @endif
+                                <tr>
+                                    <td>
+                                        Accommodation Charge
+                                        {{ $bill->booking ? '(' . $bill->booking->nights . ' nights)' : '' }}
+                                    </td>
+                                    <td class="text-end">GH₵{{ number_format($bill->room_charge, 2) }}</td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        Restaurant & Kitchen Orders
+                                        @if($bill->booking && $bill->booking->kitchenOrders->where('status', '!=', 'cancelled')->isNotEmpty())
+                                            <div class="small text-muted ps-2 mt-1">
+                                                @foreach($bill->booking->kitchenOrders->where('status', '!=', 'cancelled') as $order)
+                                                    @foreach($order->items as $item)
+                                                        <div>• {{ $item->item_name }} ({{ $item->quantity }}x @ GH₵{{ number_format($item->unit_price, 2) }}) — GH₵{{ number_format($item->total, 2) }}</div>
+                                                    @endforeach
+                                                @endforeach
+                                            </div>
+                                        @endif
+                                    </td>
+                                    <td class="text-end">GH₵{{ number_format($bill->kitchen_charge, 2) }}</td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        Bar & Drink Orders
+                                        @if($bill->booking && $bill->booking->barOrders->where('status', '!=', 'cancelled')->isNotEmpty())
+                                            <div class="small text-muted ps-2 mt-1">
+                                                @foreach($bill->booking->barOrders->where('status', '!=', 'cancelled') as $order)
+                                                    @foreach($order->items as $item)
+                                                        <div>• {{ $item->item_name }} ({{ $item->quantity }}x @ GH₵{{ number_format($item->unit_price, 2) }}) — GH₵{{ number_format($item->total, 2) }}</div>
+                                                    @endforeach
+                                                @endforeach
+                                            </div>
+                                        @endif
+                                    </td>
+                                    <td class="text-end">GH₵{{ number_format($bill->bar_charge, 2) }}</td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        Laundry Services
+                                        @if($bill->booking && $bill->booking->laundryOrders->where('status', '!=', 'cancelled')->isNotEmpty())
+                                            <div class="small text-muted ps-2 mt-1">
+                                                @foreach($bill->booking->laundryOrders->where('status', '!=', 'cancelled') as $order)
+                                                    @foreach($order->items as $item)
+                                                        <div>• {{ $item->item_name }} ({{ $item->quantity }}x @ GH₵{{ number_format($item->unit_price, 2) }}) — GH₵{{ number_format($item->total, 2) }}</div>
+                                                    @endforeach
+                                                @endforeach
+                                            </div>
+                                        @endif
+                                    </td>
+                                    <td class="text-end">GH₵{{ number_format($bill->laundry_charge, 2) }}</td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        Other Services / Charges
+                                        @if($bill->notes)
+                                            <div class="small text-muted ps-2 mt-1">• {{ $bill->notes }}</div>
+                                        @endif
+                                    </td>
+                                    <td class="text-end">GH₵{{ number_format($bill->other_charges, 2) }}</td>
+                                </tr>
                             </tbody>
                             <tfoot class="border-top-0">
                                 <tr>

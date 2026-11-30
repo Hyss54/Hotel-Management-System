@@ -6,12 +6,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ config('app.name', 'Gold Plus Hotel') }} - @yield('title')</title>
+    <title>{{ config('app.name', 'Hotel Management System') }} - @yield('title')</title>
 
     <!-- Bootstrap 5 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
     <style>
         :root {
@@ -22,13 +26,21 @@
             --accent-color: #eab308;
             /* Yellow 500 - Gold */
             --bg-light: #f8fafc;
-            --sidebar-width: 250px;
+            --sidebar-width: 260px;
+            --topbar-height: 64px;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
         }
 
         body {
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
             background-color: var(--bg-light);
+            color: #1e293b;
+            min-height: 100vh;
             overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
         }
 
         /* Sidebar Styles */
@@ -40,113 +52,280 @@
             left: 0;
             background-color: #1d2e28;
             color: #eab308;
-            transition: all 0.3s;
-            z-index: 1000;
-            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1050;
+            box-shadow: 4px 0 20px rgba(0, 0, 0, 0.15);
             overflow-y: auto;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
         }
 
         #sidebar .sidebar-header {
-            padding: 20px;
-            background: rgba(0, 0, 0, 0.2);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-            text-align: center;
+            padding: 16px 20px;
+            background: rgba(0, 0, 0, 0.25);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: var(--topbar-height);
         }
 
         #sidebar ul.components {
-            padding: 20px 0;
+            padding: 12px 0;
             margin-bottom: 0;
+            flex-grow: 1;
         }
 
         #sidebar ul li a {
-            padding: 12px 20px;
-            font-size: 0.95rem;
+            padding: 11px 20px;
+            font-size: 0.925rem;
             display: flex;
             align-items: center;
-            color: #eab308;
+            color: #fbbf24;
             text-decoration: none;
-            transition: all 0.2s;
+            transition: all 0.2s ease;
             border-left: 3px solid transparent;
+            font-weight: 500;
         }
 
         #sidebar ul li a i {
-            width: 20px;
-            margin-right: 10px;
+            width: 22px;
+            margin-right: 12px;
             text-align: center;
+            font-size: 1.05rem;
         }
 
-        #sidebar ul li.active>a,
+        #sidebar ul li.active > a,
         #sidebar ul li a:hover {
-            color: #fff;
-            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.12);
             border-left-color: var(--accent-color);
         }
 
-        /* Main Content Styles */
+        #sidebar ul.collapse a {
+            padding-left: 48px;
+            font-size: 0.875rem;
+            color: #fde68a;
+        }
+
+        #sidebar ul.collapse a:hover,
+        #sidebar ul.collapse a.active {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        /* Sidebar Backdrop on Mobile */
+        .sidebar-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(3px);
+            z-index: 1040;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        .sidebar-backdrop.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Main Content Layout */
         #content {
             width: calc(100% - var(--sidebar-width));
             min-height: 100vh;
             position: relative;
             margin-left: var(--sidebar-width);
-            transition: all 0.3s;
+            transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
         }
 
         /* Top Navbar */
         .top-navbar {
-            background: #fff;
-            padding: 15px 25px;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            background: #ffffff;
+            padding: 0 20px;
+            height: var(--topbar-height);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
             display: flex;
             justify-content: space-between;
             align-items: center;
             position: sticky;
             top: 0;
-            z-index: 999;
+            z-index: 1020;
+        }
+
+        .top-navbar .page-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .main-container {
-            padding: 25px;
+            padding: 24px;
+            flex-grow: 1;
         }
 
-        /* Basic elements */
+        /* Cards & Stat Components */
         .card {
-            border: none;
-            border-radius: 10px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.03);
-            margin-bottom: 24px;
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+            background: #fff;
+            transition: box-shadow 0.2s ease;
         }
 
         .card-header {
-            background-color: #fff;
+            background-color: #ffffff;
             border-bottom: 1px solid #f1f5f9;
-            padding: 15px 20px;
+            padding: 14px 18px;
             font-weight: 600;
+            border-top-left-radius: 12px !important;
+            border-top-right-radius: 12px !important;
         }
 
-        .btn-primary {
-            background-color: var(--secondary-color);
-            border-color: var(--secondary-color);
+        .stat-card {
+            position: relative;
+            overflow: hidden;
+            border: none;
+            border-radius: 12px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
 
-        .btn-warning {
-            background-color: var(--accent-color);
-            border-color: var(--accent-color);
-            color: #000;
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .stat-card .icon {
+            position: absolute;
+            right: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 2.4rem;
+            opacity: 0.22;
+            pointer-events: none;
+        }
+
+        /* Tables & Responsive Design */
+        .table-responsive {
+            -webkit-overflow-scrolling: touch;
+            border-radius: 0 0 12px 12px;
+        }
+
+        .table {
+            margin-bottom: 0;
         }
 
         .table th {
             text-transform: uppercase;
             font-size: 0.75rem;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.06em;
             color: #64748b;
             font-weight: 600;
             background: #f8fafc;
+            padding: 12px 16px;
+            white-space: nowrap;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .table td {
+            padding: 14px 16px;
+            vertical-align: middle;
+            color: #334155;
+            font-size: 0.9rem;
+        }
+
+        .btn-toggle-sidebar {
+            background: #f1f5f9;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 7px 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-toggle-sidebar:hover,
+        .btn-toggle-sidebar:focus {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        /* RESPONSIVE BREAKPOINTS (Mobile, Tablet, Desktop) */
+        @media (max-width: 991.98px) {
+            #sidebar {
+                transform: translateX(-100%);
+                width: 280px;
+                max-width: 85vw;
+            }
+
+            #sidebar.show {
+                transform: translateX(0);
+            }
+
+            #content {
+                width: 100% !important;
+                margin-left: 0 !important;
+            }
+
+            .main-container {
+                padding: 16px;
+            }
+
+            .top-navbar {
+                padding: 0 14px;
+            }
+
+            .top-navbar .page-title {
+                font-size: 1.05rem;
+            }
+        }
+
+        @media (max-width: 575.98px) {
+            .main-container {
+                padding: 12px;
+            }
+
+            .card-header {
+                padding: 12px 14px;
+            }
+
+            .stat-card .card-body {
+                padding: 14px;
+            }
+
+            .stat-card h2 {
+                font-size: 1.6rem;
+            }
+
+            .stat-card .icon {
+                font-size: 2rem;
+                right: 12px;
+            }
+
+            .table th, .table td {
+                padding: 10px 12px;
+            }
         }
 
         /* Print Styles */
         @media print {
-
             #sidebar,
+            .sidebar-backdrop,
             .top-navbar,
             .btn,
             a.btn,
@@ -158,9 +337,7 @@
                 margin-left: 0 !important;
                 width: 100% !important;
                 padding: 0 !important;
-                position: absolute !important;
-                top: 0 !important;
-                left: 0 !important;
+                position: static !important;
             }
 
             .main-container {
@@ -175,17 +352,8 @@
 
             .card {
                 box-shadow: none !important;
-                border: none !important;
-                margin: 0 !important;
-            }
-
-            .card-header {
-                background-color: transparent !important;
-            }
-
-            @page {
-                size: portrait;
-                margin: 0.5cm;
+                border: 1px solid #ddd !important;
+                margin-bottom: 12px !important;
             }
         }
     </style>
@@ -194,14 +362,19 @@
 
 <body>
 
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
     <div class="d-flex">
         <!-- Sidebar -->
         <nav id="sidebar">
             <div class="sidebar-header">
-                <a href="{{ route('dashboard') }}" class="text-decoration-none">
-                    <x-application-logo class="w-auto h-12 mx-auto object-contain"
-                        style="max-height: 50px; width: auto;" />
+                <a href="{{ route('dashboard') }}" class="text-decoration-none d-flex align-items-center">
+                    <x-application-logo class="w-auto object-contain"
+                        style="max-height: 42px; width: auto;" />
                 </a>
+                <button type="button" class="btn btn-sm btn-link text-warning p-0 d-lg-none fs-5" id="sidebarClose" aria-label="Close sidebar">
+                    <i class="fas fa-times"></i>
+                </button>
             </div>
 
             <ul class="list-unstyled components">
@@ -229,8 +402,8 @@
                 @endif
 
                 @can('view-bookings')
-                    <li class="px-3 pt-3 pb-1 text-uppercase text-white"
-                        style="font-size: 0.75rem; letter-spacing: 0.05em;">
+                    <li class="px-3 pt-3 pb-1 text-uppercase text-white opacity-75"
+                        style="font-size: 0.72rem; letter-spacing: 0.08em; font-weight: 700;">
                         Front Desk</li>
                     <li class="{{ request()->routeIs('bookings.*') ? 'active' : '' }}">
                         <a href="{{ route('bookings.index') }}"><i class="fas fa-calendar-check"></i> Bookings &
@@ -255,14 +428,25 @@
                 @endcan
 
                 @if(auth()->user()->can('view-kitchen-orders') || auth()->user()->can('view-laundry-orders') || auth()->user()->can('view-bar-orders') || auth()->user()->can('update-room-status'))
-                    <li class="px-3 pt-3 pb-1 text-uppercase text-white"
-                        style="font-size: 0.75rem; letter-spacing: 0.05em;">
+                    <li class="px-3 pt-3 pb-1 text-uppercase text-white opacity-75"
+                        style="font-size: 0.72rem; letter-spacing: 0.08em; font-weight: 700;">
                         Services</li>
                 @endif
 
                 @can('view-kitchen-orders')
-                    <li class="{{ request()->routeIs('kitchen.*') ? 'active' : '' }}">
-                        <a href="{{ route('kitchen.index') }}"><i class="fas fa-utensils"></i> Kitchen</a>
+                    <li>
+                        <a href="#kitchenSubmenu" data-bs-toggle="collapse"
+                            class="dropdown-toggle {{ request()->is('kitchen*') || request()->is('food-menu*') ? '' : 'collapsed' }}">
+                            <i class="fas fa-utensils"></i> Kitchen
+                        </a>
+                        <ul class="collapse list-unstyled {{ request()->is('kitchen*') || request()->is('food-menu*') ? 'show' : '' }}" id="kitchenSubmenu">
+                            <li><a href="{{ route('kitchen.index') }}"
+                                    class="{{ request()->routeIs('kitchen.index') ? 'active' : '' }}">Orders</a></li>
+                            @can('view-food-menu')
+                                <li><a href="{{ route('food-menu.index') }}"
+                                        class="{{ request()->routeIs('food-menu.*') ? 'active' : '' }}">Food Menu</a></li>
+                            @endcan
+                        </ul>
                     </li>
                 @endcan
 
@@ -307,11 +491,14 @@
                 @endcan
 
                 @can('view-bills')
-                    <li class="px-3 pt-3 pb-1 text-uppercase text-white"
-                        style="font-size: 0.75rem; letter-spacing: 0.05em;">
+                    <li class="px-3 pt-3 pb-1 text-uppercase text-white opacity-75"
+                        style="font-size: 0.72rem; letter-spacing: 0.08em; font-weight: 700;">
                         Finance</li>
                     <li class="{{ request()->routeIs('bills.*') ? 'active' : '' }}">
                         <a href="{{ route('bills.index') }}"><i class="fas fa-file-invoice-dollar"></i> Bills & Payments</a>
+                    </li>
+                    <li class="{{ request()->routeIs('shifts.*') ? 'active' : '' }}">
+                        <a href="{{ route('shifts.index') }}"><i class="fas fa-cash-register"></i> Shifts & Drawers</a>
                     </li>
                 @endcan
 
@@ -339,8 +526,8 @@
                 @endcan
 
                 @if(auth()->user()->can('manage-rooms') || auth()->user()->can('view-audit-logs') || auth()->user()->can('manage-users'))
-                    <li class="px-3 pt-3 pb-1 text-uppercase text-white"
-                        style="font-size: 0.75rem; letter-spacing: 0.05em;">
+                    <li class="px-3 pt-3 pb-1 text-uppercase text-white opacity-75"
+                        style="font-size: 0.72rem; letter-spacing: 0.08em; font-weight: 700;">
                         Admin</li>
                 @endif
 
@@ -361,32 +548,53 @@
                         <a href="{{ route('users.index') }}"><i class="fas fa-user-shield"></i> Users & Staff</a>
                     </li>
                 @endcan
+
+                @can('approve-item-modifications')
+                    @php
+                        $pendingApprovalsCount = \App\Models\ItemModificationRequest::where('status', 'pending')->count();
+                    @endphp
+                    <li class="{{ request()->routeIs('approvals.*') ? 'active' : '' }}">
+                        <a href="{{ route('approvals.index') }}" class="d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-check-circle"></i> Item Approvals</span>
+                            @if($pendingApprovalsCount > 0)
+                                <span class="badge bg-warning text-dark rounded-pill me-2">{{ $pendingApprovalsCount }}</span>
+                            @endif
+                        </a>
+                    </li>
+                @endcan
             </ul>
         </nav>
 
         <!-- Page Content -->
         <div id="content">
             <!-- Topbar -->
-            <div class="top-navbar d-flex justify-content-between">
-                <div>
-                    <h5 class="mb-0 fw-bold">@yield('page_title', 'Dashboard')</h5>
+            <div class="top-navbar">
+                <div class="d-flex align-items-center">
+                    <button type="button" class="btn-toggle-sidebar me-2 d-lg-none" id="sidebarToggle" aria-label="Toggle navigation">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h5 class="page-title">@yield('page_title', 'Dashboard')</h5>
                 </div>
                 <div class="dropdown">
                     <a href="#" class="d-flex align-items-center text-dark text-decoration-none dropdown-toggle"
                         id="dropdownUser" data-bs-toggle="dropdown" aria-expanded="false">
-                        <img src="https://ui-avatars.com/api/?name={{ urlencode(auth()->user()->name) }}&background=0D8ABC&color=fff"
-                            width="32" height="32" class="rounded-circle me-2">
-                        <strong>{{ auth()->user()->name }}</strong>
+                        <img src="https://ui-avatars.com/api/?name={{ urlencode(auth()->user()->name) }}&background=1d2e28&color=eab308&bold=true"
+                            width="34" height="34" class="rounded-circle me-1 me-sm-2 border">
+                        <span class="d-none d-sm-inline fw-semibold text-truncate" style="max-width: 140px;">{{ auth()->user()->name }}</span>
                     </a>
-                    <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="dropdownUser">
-                        <li><a class="dropdown-item" href="{{ route('profile.edit') }}">Profile</a></li>
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0" aria-labelledby="dropdownUser">
+                        <li class="px-3 py-2 border-bottom d-sm-none">
+                            <div class="fw-bold">{{ auth()->user()->name }}</div>
+                            <div class="small text-muted">{{ auth()->user()->email }}</div>
+                        </li>
+                        <li><a class="dropdown-item py-2" href="{{ route('profile.edit') }}"><i class="fas fa-user-circle me-2 text-muted"></i> Profile</a></li>
                         <li>
-                            <hr class="dropdown-divider">
+                            <hr class="dropdown-divider my-1">
                         </li>
                         <li>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
-                                <button type="submit" class="dropdown-item text-danger">Sign out</button>
+                                <button type="submit" class="dropdown-item py-2 text-danger"><i class="fas fa-sign-out-alt me-2"></i> Sign out</button>
                             </form>
                         </li>
                     </ul>
@@ -396,14 +604,14 @@
             <div class="main-container">
                 @if (session('success'))
                     <div class="alert alert-success alert-dismissible fade show" role="alert">
-                        {{ session('success') }}
+                        <i class="fas fa-check-circle me-2"></i>{{ session('success') }}
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
                 @endif
 
                 @if (session('error'))
                     <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                        {{ session('error') }}
+                        <i class="fas fa-exclamation-circle me-2"></i>{{ session('error') }}
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
                 @endif
@@ -425,6 +633,179 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const sidebar = document.getElementById('sidebar');
+            const toggleBtn = document.getElementById('sidebarToggle');
+            const closeBtn = document.getElementById('sidebarClose');
+            const backdrop = document.getElementById('sidebarBackdrop');
+
+            function openSidebar() {
+                if (!sidebar) return;
+                sidebar.classList.add('show');
+                if (backdrop) backdrop.classList.add('show');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function closeSidebar() {
+                if (!sidebar) return;
+                sidebar.classList.remove('show');
+                if (backdrop) backdrop.classList.remove('show');
+                document.body.style.overflow = '';
+            }
+
+            if (toggleBtn) {
+                toggleBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    if (sidebar.classList.contains('show')) {
+                        closeSidebar();
+                    } else {
+                        openSidebar();
+                    }
+                });
+            }
+
+            if (closeBtn) {
+                closeBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    closeSidebar();
+                });
+            }
+
+            if (backdrop) {
+                backdrop.addEventListener('click', closeSidebar);
+            }
+
+            // Close sidebar when clicking any navigation item on mobile
+            if (sidebar) {
+                const navLinks = sidebar.querySelectorAll('ul.components a:not([data-bs-toggle="collapse"])');
+                navLinks.forEach(function(link) {
+                    link.addEventListener('click', function() {
+                        if (window.innerWidth < 992) {
+                            closeSidebar();
+                        }
+                    });
+                });
+            }
+        });
+    </script>
+    
+    <!-- SweetAlert2 CDN for Modern Confirmation Modals -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Intercept form submissions requiring confirmation
+            document.addEventListener('submit', function (e) {
+                const form = e.target;
+                if (form.dataset.confirmed === 'true') {
+                    return true;
+                }
+
+                let confirmMsg = form.getAttribute('data-confirm');
+                let onsubmitAttr = form.getAttribute('onsubmit');
+
+                if (!confirmMsg && onsubmitAttr && onsubmitAttr.includes('confirm(')) {
+                    const match = onsubmitAttr.match(/confirm\(['"](.+?)['"]\)/);
+                    confirmMsg = match ? match[1] : 'Are you sure you want to proceed?';
+                    form.removeAttribute('onsubmit'); // Remove native confirm
+                }
+
+                if (confirmMsg) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    showCustomConfirmModal({
+                        title: form.getAttribute('data-confirm-title'),
+                        text: confirmMsg,
+                        type: form.getAttribute('data-confirm-type'),
+                        btnText: form.getAttribute('data-confirm-btn'),
+                        onConfirm: function() {
+                            form.dataset.confirmed = 'true';
+                            form.submit();
+                        }
+                    });
+                    return false;
+                }
+            }, true);
+
+            // Intercept button/link clicks requiring confirmation
+            document.addEventListener('click', function (e) {
+                const trigger = e.target.closest('[data-confirm], [onclick*="confirm("]');
+                if (!trigger) return;
+
+                if (trigger.dataset.confirmed === 'true') {
+                    return true;
+                }
+
+                let confirmMsg = trigger.getAttribute('data-confirm');
+                let onclickAttr = trigger.getAttribute('onclick');
+
+                if (!confirmMsg && onclickAttr && onclickAttr.includes('confirm(')) {
+                    const match = onclickAttr.match(/confirm\(['"](.+?)['"]\)/);
+                    confirmMsg = match ? match[1] : 'Are you sure you want to proceed?';
+                    trigger.removeAttribute('onclick'); // Remove native confirm
+                }
+
+                if (confirmMsg) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    showCustomConfirmModal({
+                        title: trigger.getAttribute('data-confirm-title'),
+                        text: confirmMsg,
+                        type: trigger.getAttribute('data-confirm-type'),
+                        btnText: trigger.getAttribute('data-confirm-btn'),
+                        onConfirm: function() {
+                            trigger.dataset.confirmed = 'true';
+                            if (trigger.tagName === 'A') {
+                                window.location.href = trigger.href;
+                            } else if (trigger.form) {
+                                trigger.form.dataset.confirmed = 'true';
+                                trigger.form.submit();
+                            } else {
+                                trigger.click();
+                            }
+                        }
+                    });
+                    return false;
+                }
+            }, true);
+
+            function showCustomConfirmModal(options) {
+                const text = options.text || 'Are you sure you want to proceed?';
+                const lower = text.toLowerCase();
+
+                let isDelete = lower.includes('delete') || lower.includes('clear') || lower.includes('remove');
+                let isApprove = lower.includes('approve');
+                let isGenerate = lower.includes('generate') || lower.includes('create') || lower.includes('close') || lower.includes('checkout') || lower.includes('check out');
+
+                let title = options.title || (isDelete ? 'Confirm Deletion' : (isApprove ? 'Confirm Approval' : (isGenerate ? 'Confirm Action' : 'Confirm Action')));
+                let icon = isDelete ? 'warning' : (isApprove ? 'success' : 'question');
+                let confirmClass = isDelete ? 'btn btn-danger btn-lg px-4 py-2 text-white fw-bold shadow-sm' : (isApprove ? 'btn btn-success btn-lg px-4 py-2 text-white fw-bold shadow-sm' : 'btn btn-primary btn-lg px-4 py-2 text-white fw-bold shadow-sm');
+                let btnText = options.btnText || (isDelete ? 'Yes, Delete' : (isApprove ? 'Yes, Approve' : 'Yes, Proceed'));
+
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        title: title,
+                        text: text,
+                        icon: icon,
+                        showCancelButton: true,
+                        confirmButtonText: btnText,
+                        cancelButtonText: 'Cancel',
+                        reverseButtons: true,
+                        customClass: {
+                            popup: 'rounded-4 shadow-lg border-0 p-3',
+                            confirmButton: confirmClass + ' m-1',
+                            cancelButton: 'btn btn-secondary btn-lg px-4 py-2 m-1'
+                        },
+                        buttonsStyling: false
+                    }).then((result) => {
+                        if (result.isConfirmed && typeof options.onConfirm === 'function') {
+                            options.onConfirm();
+                        }
+                    });
+                }
+            }
+        });
+    </script>
     @stack('scripts')
 </body>
 

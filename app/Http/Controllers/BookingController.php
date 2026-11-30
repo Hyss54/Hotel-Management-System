@@ -46,30 +46,56 @@ class BookingController extends Controller
             'adults' => 'required|integer|min:1',
         ]);
 
-        $room = Room::findOrFail($request->room_id);
-        if ($room->status !== 'available') {
-            return back()->withErrors(['room_id' => 'Selected room is not available.'])->withInput();
-        }
-
         $checkIn = \Carbon\Carbon::parse($request->check_in_date);
         $checkOut = \Carbon\Carbon::parse($request->check_out_date);
         $nights = $checkIn->diffInDays($checkOut);
-        $roomCharge = $room->roomType->price_per_night * $nights;
 
-        $booking = Booking::create([
-            'booking_number' => 'BK-' . strtoupper(Str::random(8)),
-            'customer_id' => $request->customer_id,
-            'room_id' => $request->room_id,
-            'created_by' => auth()->id(),
-            'check_in_date' => $request->check_in_date,
-            'check_out_date' => $request->check_out_date,
-            'nights' => $nights,
-            'room_charge' => $roomCharge,
-            'adults' => $request->adults,
-            'children' => $request->children ?? 0,
-            'status' => 'reserved',
-            'special_requests' => $request->special_requests,
-        ]);
+        try {
+            $booking = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $nights) {
+                // Lock room record for update to prevent concurrent double-booking race condition
+                $room = Room::where('id', $request->room_id)->lockForUpdate()->firstOrFail();
+
+                if (!$room->is_active) {
+                    throw new \Exception('Selected room is currently inactive.');
+                }
+
+                // Validate date overlap against existing active bookings under lock
+                $hasOverlap = Booking::overlapping($room->id, $request->check_in_date, $request->check_out_date)->lockForUpdate()->exists();
+                if ($hasOverlap) {
+                    throw new \Exception('Selected room is already reserved/occupied for the chosen date range.');
+                }
+
+                $roomCharge = $room->roomType->price_per_night * $nights;
+
+                // Determine if the guest should be checked in immediately
+                $checkInNow = $request->boolean('check_in_now');
+
+                $booking = Booking::create([
+                    'booking_number' => 'BK-' . strtoupper(Str::random(8)),
+                    'customer_id' => $request->customer_id,
+                    'room_id' => $room->id,
+                    'created_by' => auth()->id(),
+                    'check_in_date' => $request->check_in_date,
+                    'check_out_date' => $request->check_out_date,
+                    'nights' => $nights,
+                    'room_charge' => $roomCharge,
+                    'adults' => $request->adults,
+                    'children' => $request->children ?? 0,
+                    'status' => $checkInNow ? 'checked_in' : 'reserved',
+                    'checked_in_at' => $checkInNow ? now() : null,
+                    'special_requests' => $request->special_requests,
+                ]);
+
+                // If checking in immediately, mark the room as occupied
+                if ($checkInNow) {
+                    $room->update(['status' => 'occupied']);
+                }
+
+                return $booking;
+            });
+        } catch (\Exception $e) {
+            return back()->withErrors(['room_id' => $e->getMessage()])->withInput();
+        }
 
         return redirect()->route('bookings.show', $booking)->with('success', 'Booking created successfully.');
     }

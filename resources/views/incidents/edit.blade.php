@@ -34,9 +34,9 @@
                                 </div>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">Guest / Customer *</label>
-                                <select name="customer_id" class="form-select" required>
-                                    <option value="">Select Guest...</option>
+                                <label class="form-label">Guest / Customer (Optional)</label>
+                                <select name="customer_id" class="form-select">
+                                    <option value="">None / General (Not Guest Specific)</option>
                                     @foreach($customers as $customer)
                                         <option value="{{ $customer->id }}" {{ old('customer_id', $incident->customer_id) == $customer->id ? 'selected' : '' }}>
                                             {{ $customer->name }} ({{ $customer->phone }})

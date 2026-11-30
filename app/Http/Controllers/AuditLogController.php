@@ -10,6 +10,10 @@ class AuditLogController extends Controller
 {
     public function index(Request $request)
     {
+        if (!auth()->user()->hasRole('admin') && !auth()->user()->can('view-audit-logs')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $query = AuditLog::with(['user'])->latest();
 
         if ($request->user_id) {

@@ -5,10 +5,10 @@
 
 @section('content')
     <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <span>Staff Directory</span>
+        <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <span class="fw-bold">Staff Directory</span>
             <a href="{{ route('users.create') }}" class="btn btn-sm btn-primary">
-                <i class="fas fa-plus"></i> Add User
+                <i class="fas fa-plus me-1"></i> Add User
             </a>
         </div>
 
@@ -61,7 +61,7 @@
                                         </a>
                                         @if($user->id !== auth()->id())
                                             <form action="{{ route('users.destroy', $user) }}" method="POST" class="d-inline"
-                                                onsubmit="return confirm('Are you sure you want to delete this user? This action cannot be undone.');">
+                                                data-confirm="Are you sure you want to delete '{{ $user->name }}'? This action cannot be undone." data-confirm-title="Delete User" data-confirm-btn="Yes, Delete User">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete User">

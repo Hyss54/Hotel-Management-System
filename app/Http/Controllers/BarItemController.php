@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BarItem;
+use App\Models\ItemModificationRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -21,7 +22,13 @@ class BarItemController extends Controller
             return 0;
         })->values();
 
-        return view('bar.items.index', compact('items'));
+        $pendingRequests = ItemModificationRequest::with('requester')
+            ->where('item_type', 'bar')
+            ->where('status', 'pending')
+            ->latest()
+            ->get();
+
+        return view('bar.items.index', compact('items', 'pendingRequests'));
     }
 
     public function create()
@@ -43,9 +50,31 @@ class BarItemController extends Controller
             'is_active' => 'boolean',
         ]);
 
-        BarItem::create($request->all());
+        $payload = [
+            'name' => trim($request->name),
+            'price' => (float) $request->price,
+            'stock_quantity' => (int) $request->stock_quantity,
+            'description' => $request->description,
+            'expiry_date' => $request->expiry_date,
+            'is_active' => $request->has('is_active') ? (bool) $request->is_active : true,
+        ];
 
-        return redirect()->route('bar-items.index')->with('success', 'Bar item added successfully.');
+        // If user is Admin, apply directly
+        if (auth()->user()->hasRole('admin')) {
+            BarItem::create($payload);
+            return redirect()->route('bar-items.index')->with('success', 'Bar item added successfully.');
+        }
+
+        // Non-admin user: Submit request for Admin approval
+        ItemModificationRequest::create([
+            'item_type' => 'bar',
+            'action' => 'create',
+            'payload' => $payload,
+            'requested_by' => auth()->id(),
+            'status' => 'pending',
+        ]);
+
+        return redirect()->route('bar-items.index')->with('info', 'New bar inventory item request submitted for Admin approval.');
     }
 
     public function edit(BarItem $barItem)
@@ -73,9 +102,32 @@ class BarItemController extends Controller
             'is_active' => 'boolean',
         ]);
 
-        $barItem->update($request->all());
+        $payload = [
+            'name' => trim($request->name),
+            'price' => (float) $request->price,
+            'stock_quantity' => (int) $request->stock_quantity,
+            'description' => $request->description,
+            'expiry_date' => $request->expiry_date,
+            'is_active' => $request->has('is_active') ? (bool) $request->is_active : false,
+        ];
 
-        return redirect()->route('bar-items.index')->with('success', 'Bar item updated successfully.');
+        // If user is Admin, apply directly
+        if (auth()->user()->hasRole('admin')) {
+            $barItem->update($payload);
+            return redirect()->route('bar-items.index')->with('success', 'Bar item updated successfully.');
+        }
+
+        // Non-admin user: Submit request for Admin approval
+        ItemModificationRequest::create([
+            'item_type' => 'bar',
+            'item_id' => $barItem->id,
+            'action' => 'update',
+            'payload' => $payload,
+            'requested_by' => auth()->id(),
+            'status' => 'pending',
+        ]);
+
+        return redirect()->route('bar-items.index')->with('info', 'Bar item update request submitted for Admin approval.');
     }
 
     public function details(BarItem $barItem)
@@ -87,7 +139,23 @@ class BarItemController extends Controller
     public function destroy(BarItem $barItem)
     {
         Gate::authorize('manage-bar-items');
-        $barItem->delete();
-        return redirect()->route('bar-items.index')->with('success', 'Bar item deleted.');
+
+        // If user is Admin, delete directly
+        if (auth()->user()->hasRole('admin')) {
+            $barItem->delete();
+            return redirect()->route('bar-items.index')->with('success', 'Bar item deleted.');
+        }
+
+        // Non-admin user: Submit request for Admin approval
+        ItemModificationRequest::create([
+            'item_type' => 'bar',
+            'item_id' => $barItem->id,
+            'action' => 'delete',
+            'payload' => ['name' => $barItem->name],
+            'requested_by' => auth()->id(),
+            'status' => 'pending',
+        ]);
+
+        return redirect()->route('bar-items.index')->with('info', 'Bar item deletion request submitted for Admin approval.');
     }
 }

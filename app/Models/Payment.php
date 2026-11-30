@@ -9,6 +9,7 @@ class Payment extends Model
 {
     protected $fillable = [
         'bill_id',
+        'shift_id',
         'received_by',
         'reference',
         'amount',
@@ -27,5 +28,9 @@ class Payment extends Model
     public function receivedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'received_by');
+    }
+    public function shift(): BelongsTo
+    {
+        return $this->belongsTo(Shift::class);
     }
 }

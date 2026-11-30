@@ -14,7 +14,7 @@ return new class extends Migration {
             $table->id();
             $table->foreignId('booking_id')->nullable()->constrained()->onDelete('set null');
             $table->foreignId('room_id')->nullable()->constrained()->onDelete('set null');
-            $table->foreignId('customer_id')->constrained()->onDelete('cascade');
+            $table->foreignId('customer_id')->nullable()->constrained()->onDelete('set null');
             $table->string('title');
             $table->text('description');
             $table->string('severity')->default('medium'); // low, medium, high, emergency

@@ -5,20 +5,20 @@
 
 @section('content')
     <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <span>Recent Bookings</span>
+        <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <span class="fw-bold">Recent Bookings</span>
             <a href="{{ route('bookings.create') }}" class="btn btn-sm btn-primary">
-                <i class="fas fa-plus"></i> New Booking / Check-in
+                <i class="fas fa-plus me-1"></i> New Booking / Check-in
             </a>
         </div>
 
         <div class="card-body border-bottom bg-light">
-            <form method="GET" class="row gx-2 gy-2 align-items-center">
-                <div class="col-auto">
+            <form method="GET" class="row g-2 align-items-center">
+                <div class="col-12 col-sm-auto">
                     <input type="text" name="search" class="form-control form-control-sm"
                         placeholder="Booking No or Guest Name" value="{{ request('search') }}">
                 </div>
-                <div class="col-auto">
+                <div class="col-12 col-sm-auto">
                     <select name="status" class="form-select form-select-sm">
                         <option value="">All Statuses</option>
                         <option value="reserved" {{ request('status') == 'reserved' ? 'selected' : '' }}>Reserved</option>
@@ -28,9 +28,9 @@
                         </option>
                     </select>
                 </div>
-                <div class="col-auto">
-                    <button type="submit" class="btn btn-sm btn-secondary">Filter</button>
-                    <a href="{{ route('bookings.index') }}" class="btn btn-sm btn-outline-secondary">Clear</a>
+                <div class="col-12 col-sm-auto d-flex gap-2">
+                    <button type="submit" class="btn btn-sm btn-secondary flex-fill"><i class="fas fa-filter me-1"></i> Filter</button>
+                    <a href="{{ route('bookings.index') }}" class="btn btn-sm btn-outline-secondary flex-fill">Clear</a>
                 </div>
             </form>
         </div>

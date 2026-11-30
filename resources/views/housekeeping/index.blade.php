@@ -5,17 +5,17 @@
 
 @section('content')
     <div class="card mb-4">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <h5 class="mb-0">Housekeeping Tasks</h5>
+        <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <h6 class="mb-0 fw-bold">Housekeeping Tasks</h6>
             @can('manage-housekeeping-tasks')
             <a href="{{ route('housekeeping.create') }}" class="btn btn-primary btn-sm">
-                <i class="fas fa-plus"></i> Schedule Cleaning
+                <i class="fas fa-plus me-1"></i> Schedule Cleaning
             </a>
             @endcan
         </div>
         <div class="card-body">
-            <form method="GET" action="{{ route('housekeeping.index') }}" class="row g-3 mb-4">
-                <div class="col-md-3">
+            <form method="GET" action="{{ route('housekeeping.index') }}" class="row g-2 mb-3">
+                <div class="col-12 col-sm-6 col-md-3">
                     <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
                         <option value="">All Statuses</option>
                         <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
@@ -24,7 +24,7 @@
                         <option value="completed" {{ request('status') == 'completed' ? 'selected' : '' }}>Completed</option>
                     </select>
                 </div>
-                <div class="col-md-3">
+                <div class="col-12 col-sm-6 col-md-3">
                     <select name="room_id" class="form-select form-select-sm" onchange="this.form.submit()">
                         <option value="">All Rooms</option>
                         @foreach($rooms as $room)
@@ -82,7 +82,7 @@
                                     </a>
                                     <form action="{{ route('housekeeping.destroy', $task) }}" method="POST"
                                         class="d-inline-block"
-                                        onsubmit="return confirm('Are you sure you want to delete this task?');">
+                                        data-confirm="Are you sure you want to delete this task?" data-confirm-title="Delete Task" data-confirm-btn="Yes, Delete Task">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
                                             <i class="fas fa-trash"></i>

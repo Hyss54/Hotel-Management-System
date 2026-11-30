@@ -46,35 +46,45 @@ class InventorySynchronizationTest extends TestCase
             ]);
 
         $response->assertRedirect();
+        
+        $transaction = \App\Models\InventoryTransaction::where('laundry_item_id', $this->item->id)
+            ->where('transaction_type', 'dirty_collection')
+            ->first();
+        $this->assertNotNull($transaction);
+        $this->assertEquals('pending', $transaction->status);
+
+        // Approve the dirty collection request
+        $this->actingAs($this->user)->post(route('inventory-sync.approve-request', $transaction));
         $this->item->refresh();
 
         $this->assertEquals(40, $this->item->in_housekeeping_quantity);
-        $this->assertEquals(10, $this->item->dirty_quantity);
-        $this->assertDatabaseHas('inventory_transactions', [
-            'laundry_item_id' => $this->item->id,
-            'transaction_type' => 'dirty_collection',
-            'quantity' => 10
-        ]);
+        $this->assertEquals(110, $this->item->stock_quantity);
+        $this->assertEquals('approved', $transaction->fresh()->status);
     }
 
     public function test_can_deliver_clean_items()
     {
         $response = $this->actingAs($this->user)
-            ->post(route('inventory-sync.deliver-clean'), [
+            ->post(route('inventory-sync.request-clean'), [
                 'laundry_item_id' => $this->item->id,
                 'quantity' => 20,
             ]);
 
         $response->assertRedirect();
+        
+        $transaction = \App\Models\InventoryTransaction::where('laundry_item_id', $this->item->id)
+            ->where('transaction_type', 'clean_delivery')
+            ->first();
+        $this->assertNotNull($transaction);
+        $this->assertEquals('pending', $transaction->status);
+
+        // Approve the clean delivery request
+        $this->actingAs($this->user)->post(route('inventory-sync.approve-request', $transaction));
         $this->item->refresh();
 
         $this->assertEquals(80, $this->item->stock_quantity);
         $this->assertEquals(70, $this->item->in_housekeeping_quantity);
-        $this->assertDatabaseHas('inventory_transactions', [
-            'laundry_item_id' => $this->item->id,
-            'transaction_type' => 'clean_delivery',
-            'quantity' => 20
-        ]);
+        $this->assertEquals('approved', $transaction->fresh()->status);
     }
 
     public function test_can_mark_items_as_clean()

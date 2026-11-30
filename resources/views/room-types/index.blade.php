@@ -59,7 +59,7 @@
 
                                     @if($type->rooms_count == 0)
                                         <form action="{{ route('room-types.destroy', $type) }}" method="POST" class="d-inline-block"
-                                            onsubmit="return confirm('Are you sure you want to delete this room type?');">
+                                            data-confirm="Are you sure you want to delete '{{ $type->name }}'?" data-confirm-title="Delete Room Type" data-confirm-btn="Yes, Delete Room Type">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">

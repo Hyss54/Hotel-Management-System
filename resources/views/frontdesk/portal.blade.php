@@ -4,56 +4,119 @@
 @section('page_title', 'Front Desk Command Center')
 
 @section('content')
-    <div class="row">
+    <!-- Shift & Cashier Session Notification / Widget -->
+    <div class="row g-3 mb-3">
+        <div class="col-12">
+            @if($activeShift)
+                <div class="card border-0 shadow-sm bg-light-subtle border-start border-4 border-success">
+                    <div class="card-body p-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <div class="d-flex align-items-center">
+                            <div class="rounded-circle bg-success text-white p-3 me-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                                <i class="fas fa-cash-register fa-lg"></i>
+                            </div>
+                            <div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge bg-success text-uppercase">Shift Active</span>
+                                    <h6 class="mb-0 fw-bold text-dark">{{ $activeShift->shift_name }}</h6>
+                                </div>
+                                <small class="text-muted">
+                                    Opened at {{ $activeShift->opened_at->format('h:i A') }} • Initial Float: <strong>GH₵{{ number_format($activeShift->opening_float, 2) }}</strong> • Current Drawer: <strong class="text-success">GH₵{{ number_format($userShiftDrawerCash, 2) }}</strong>
+                                </small>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{{ route('shifts.current') }}" class="btn btn-sm btn-primary">
+                                <i class="fas fa-wallet me-1"></i> Cash Drawer & End Shift
+                            </a>
+                            <a href="{{ route('shifts.index') }}" class="btn btn-sm btn-outline-secondary">
+                                <i class="fas fa-history me-1"></i> Shift History
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            @else
+                <div class="card border-0 shadow-sm bg-warning-subtle border-start border-4 border-warning">
+                    <div class="card-body p-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <div class="d-flex align-items-center">
+                            <div class="rounded-circle bg-warning text-dark p-3 me-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                                <i class="fas fa-exclamation-circle fa-lg"></i>
+                            </div>
+                            <div>
+                                <h6 class="mb-0 fw-bold text-dark">No Shift Register Open</h6>
+                                <small class="text-muted">Start your shift session to track cash float, payments received, and generate end-of-shift Z-Reports.</small>
+                            </div>
+                        </div>
+                        <div>
+                            <a href="{{ route('shifts.create') }}" class="btn btn-sm btn-dark">
+                                <i class="fas fa-play-circle me-1"></i> Start Shift Register
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            @endif
+        </div>
+    </div>
+
+    @if(isset($lastHandover) && $lastHandover->handover_notes)
+        <div class="alert alert-info border-0 shadow-sm mb-4 d-flex align-items-start">
+            <i class="fas fa-clipboard-check fa-lg text-info me-3 mt-1"></i>
+            <div class="flex-grow-1">
+                <div class="d-flex justify-content-between align-items-center">
+                    <strong class="text-dark small text-uppercase">Previous Shift Handover Note ({{ $lastHandover->user->name }} - {{ $lastHandover->closed_at->format('M d, h:i A') }}):</strong>
+                </div>
+                <p class="mb-0 mt-1 small text-dark">{{ $lastHandover->handover_notes }}</p>
+            </div>
+        </div>
+    @endif
+
+    <div class="row g-3 mb-4">
         <!-- Quick Overview Stats -->
-        <div class="col-md-3 mb-4">
-            <div class="card border-0 shadow-sm bg-primary text-white">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card stat-card bg-primary text-white h-100 mb-0">
                 <div class="card-body">
-                    <h6 class="text-uppercase small fw-bold">Available Rooms</h6>
-                    <h2 class="mb-0">{{ $availableRooms }}</h2>
-                    <i class="fas fa-door-open position-absolute top-50 end-0 translate-middle-y me-3 opacity-25 fa-2x"></i>
+                    <h6 class="text-uppercase small fw-bold text-white-50">Available Rooms</h6>
+                    <h2 class="mb-0 fw-bold">{{ $availableRooms }}</h2>
+                    <i class="fas fa-door-open icon"></i>
                 </div>
             </div>
         </div>
-        <div class="col-md-3 mb-4">
-            <div class="card border-0 shadow-sm bg-success text-white">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card stat-card bg-success text-white h-100 mb-0">
                 <div class="card-body">
-                    <h6 class="text-uppercase small fw-bold">Occupied Rooms</h6>
-                    <h2 class="mb-0">{{ $occupiedRooms }}</h2>
-                    <i
-                        class="fas fa-user-check position-absolute top-50 end-0 translate-middle-y me-3 opacity-25 fa-2x"></i>
+                    <h6 class="text-uppercase small fw-bold text-white-50">Occupied Rooms</h6>
+                    <h2 class="mb-0 fw-bold">{{ $occupiedRooms }}</h2>
+                    <i class="fas fa-user-check icon"></i>
                 </div>
             </div>
         </div>
-        <div class="col-md-3 mb-4">
-            <div class="card border-0 shadow-sm bg-warning text-white">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card stat-card bg-warning text-dark h-100 mb-0">
                 <div class="card-body">
-                    <h6 class="text-uppercase small fw-bold">Reserved Rooms</h6>
-                    <h2 class="mb-0">{{ $reservedRooms->count() }}</h2>
-                    <i class="fas fa-users position-absolute top-50 end-0 translate-middle-y me-3 opacity-25 fa-2x"></i>
+                    <h6 class="text-uppercase small fw-bold text-dark-50">Reserved Rooms</h6>
+                    <h2 class="mb-0 fw-bold">{{ $reservedRooms->count() }}</h2>
+                    <i class="fas fa-users icon"></i>
                 </div>
             </div>
         </div>
-        <div class="col-md-3 mb-4">
-            <div class="card border-0 shadow-sm bg-danger text-white">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card stat-card bg-danger text-white h-100 mb-0">
                 <div class="card-body">
-                    <h6 class="text-uppercase small fw-bold">Maintenance</h6>
-                    <h2 class="mb-0">{{ $maintenanceRooms }}</h2>
-                    <i class="fas fa-tools position-absolute top-50 end-0 translate-middle-y me-3 opacity-25 fa-2x"></i>
+                    <h6 class="text-uppercase small fw-bold text-white-50">Maintenance</h6>
+                    <h2 class="mb-0 fw-bold">{{ $maintenanceRooms }}</h2>
+                    <i class="fas fa-tools icon"></i>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="row">
+    <div class="row g-3 mb-4">
         <!-- Today's Revenue Breakdown -->
-        <div class="col-12 mb-4">
+        <div class="col-12">
             <div class="card shadow-sm border-0 h-100">
-                <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0"><i class="fas fa-chart-pie me-2 text-primary"></i> Today's Revenue Breakdown (Total:
-                        GH₵{{ number_format($total_revenue_today, 2) }})</h5>
+                <div class="card-header bg-white d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold"><i class="fas fa-chart-pie me-2 text-primary"></i> Today's Revenue Breakdown (Total: GH₵{{ number_format($total_revenue_today, 2) }})</h6>
                 </div>
-                <div class="card-body d-flex justify-content-center">
+                <div class="card-body d-flex justify-content-center align-items-center">
                     <div style="position: relative; height: 300px; width: 100%;">
                         <canvas id="revenueChart"></canvas>
                     </div>
@@ -62,14 +125,13 @@
         </div>
     </div>
 
-
-    <div class="row">
+    <div class="row g-3">
         <!-- Reserved Rooms Management -->
-        <div class="col-md-8">
+        <div class="col-12 col-lg-8">
             <div class="card shadow-sm mb-4">
-                <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0">Reserved Rooms Management</h5>
-                    <div class="input-group input-group-sm w-50">
+                <div class="card-header bg-white d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold">Reserved Rooms Management</h6>
+                    <div class="input-group input-group-sm" style="max-width: 260px; min-width: 180px;">
                         <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
                         <input type="text" id="guestSearch" class="form-control bg-light border-start-0"
                             placeholder="Search Guest or Room...">
@@ -89,8 +151,7 @@
                             <tbody>
                                 @forelse($reservedRooms as $booking)
                                     <tr>
-                                        <td><span class="badge bg-light text-dark shadow-sm">Room
-                                                {{ $booking->room->room_number }}</span></td>
+                                        <td><span class="badge bg-light text-dark border">Room {{ $booking->room->room_number }}</span></td>
                                         <td>
                                             <strong>{{ $booking->customer->name }}</strong><br>
                                             <small class="text-muted">{{ $booking->customer->phone }}</small>
@@ -135,10 +196,10 @@
         </div>
 
         <!-- Recent Incidents -->
-        <div class="col-md-4">
+        <div class="col-12 col-lg-4">
             <div class="card shadow-sm border-danger">
                 <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0">Recent Incidents</h5>
+                    <h6 class="mb-0 fw-bold">Recent Incidents</h6>
                     @can('manage-incidents')
                     <a href="{{ route('incidents.create') }}" class="btn btn-link text-white p-0">
                         <i class="fas fa-plus-circle"></i>

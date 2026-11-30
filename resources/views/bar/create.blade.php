@@ -10,16 +10,51 @@
                 @csrf
 
                 <div class="row mb-4">
-                    <div class="col-md-6 mb-3">
+
+                    {{-- ── Customer Type Toggle ──────────────────────── --}}
+                    <div class="col-12 mb-3">
+                        <label class="form-label fw-bold">Customer Type</label>
+                        <div class="d-flex gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="customer_type" id="type_existing"
+                                    value="existing" checked>
+                                <label class="form-check-label" for="type_existing">
+                                    <i class="fas fa-user-check text-primary me-1"></i> Registered Guest
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="customer_type" id="type_walkin"
+                                    value="walkin">
+                                <label class="form-check-label" for="type_walkin">
+                                    <i class="fas fa-walking text-success me-1"></i> Walk-in Guest (Quick Sale)
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- ── Existing Customer ───────────────────────────── --}}
+                    <div id="existing_customer_section" class="col-md-6 mb-3">
                         <label class="form-label">Guest / Customer *</label>
-                        <select name="customer_id" id="customer_id" class="form-select" required>
+                        <select name="customer_id" id="customer_id" class="form-select">
                             <option value="">Select Guest...</option>
                             @foreach($customers as $customer)
                                 <option value="{{ $customer->id }}" {{ old('customer_id') == $customer->id || ($selectedBooking && $selectedBooking->customer_id == $customer->id) ? 'selected' : '' }}>
-                                    {{ $customer->name }}
+                                    {{ $customer->name }} {{ $customer->phone ? '— ' . $customer->phone : '' }}
                                 </option>
                             @endforeach
                         </select>
+                    </div>
+
+                    {{-- ── Walk-in Guest ──────────────────────────────── --}}
+                    <div id="walkin_section" class="col-md-6 mb-3" style="display:none;">
+                        <label class="form-label">Walk-in Name *</label>
+                        <input type="text" name="walk_in_name" id="walk_in_name" class="form-control"
+                            placeholder="e.g. Mary (table 5)" autocomplete="off">
+                        <div class="mt-2">
+                            <label class="form-label text-muted small">Phone (optional)</label>
+                            <input type="text" name="walk_in_phone" class="form-control form-control-sm"
+                                placeholder="+233...">
+                        </div>
                     </div>
 
                     <div class="col-md-6 mb-3">
@@ -121,6 +156,24 @@
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             let itemIndex = 1;
+
+            // ── Walk-in / Existing toggle ─────────────────────────────────
+            const typeRadios  = document.querySelectorAll('input[name="customer_type"]');
+            const existingDiv = document.getElementById('existing_customer_section');
+            const walkinDiv   = document.getElementById('walkin_section');
+            const customerSel = document.getElementById('customer_id');
+            const walkinName  = document.getElementById('walk_in_name');
+
+            function applyCustomerTypeToggle() {
+                const isWalkin = document.getElementById('type_walkin').checked;
+                existingDiv.style.display = isWalkin ? 'none' : '';
+                walkinDiv.style.display   = isWalkin ? '' : 'none';
+                customerSel.required      = !isWalkin;
+                walkinName.required       =  isWalkin;
+            }
+
+            typeRadios.forEach(r => r.addEventListener('change', applyCustomerTypeToggle));
+            applyCustomerTypeToggle(); // run on load
 
             const barItems = @json($barItems);
 

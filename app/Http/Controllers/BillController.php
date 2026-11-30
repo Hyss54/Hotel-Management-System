@@ -27,7 +27,15 @@ class BillController extends Controller
 
     public function show(Bill $bill)
     {
-        $bill->load(['customer.organization', 'booking.room.roomType', 'payments.receivedBy', 'createdBy']);
+        $bill->load([
+            'customer.organization',
+            'booking.room.roomType',
+            'booking.kitchenOrders.items',
+            'booking.barOrders.items',
+            'booking.laundryOrders.items',
+            'payments.receivedBy',
+            'createdBy'
+        ]);
         return view('bills.show', compact('bill'));
     }
 
@@ -96,28 +104,46 @@ class BillController extends Controller
             'method' => 'required|in:cash,mobile_money,card,bank_transfer',
         ]);
 
-        Payment::create([
-            'bill_id' => $bill->id,
-            'received_by' => auth()->id(),
-            'reference' => 'PAY-' . strtoupper(Str::random(10)),
-            'amount' => $request->amount,
-            'method' => $request->method,
-            'transaction_id' => $request->transaction_id,
-            'notes' => $request->notes,
-            'paid_at' => now(),
-        ]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $bill) {
+            $lockedBill = Bill::where('id', $bill->id)->lockForUpdate()->first();
+            $activeShift = auth()->user()?->activeShift();
 
-        $totalPaid = $bill->payments()->sum('amount');
-        $balance = $bill->total_amount - $totalPaid;
-        $status = $balance <= 0 ? 'paid' : ($totalPaid > 0 ? 'partial' : 'issued');
-        $bill->update(['paid_amount' => $totalPaid, 'balance' => max(0, $balance), 'status' => $status]);
+            Payment::create([
+                'bill_id' => $lockedBill->id,
+                'shift_id' => $activeShift?->id,
+                'received_by' => auth()->id(),
+                'reference' => 'PAY-' . strtoupper(Str::random(10)),
+                'amount' => $request->amount,
+                'method' => $request->method,
+                'transaction_id' => $request->transaction_id,
+                'notes' => $request->notes,
+                'paid_at' => now(),
+            ]);
+
+            $totalPaid = $lockedBill->payments()->sum('amount');
+            $balance = $lockedBill->total_amount - $totalPaid;
+            $status = $balance <= 0 ? 'paid' : ($totalPaid > 0 ? 'partial' : 'issued');
+            $lockedBill->update([
+                'paid_amount' => $totalPaid,
+                'balance' => max(0, $balance),
+                'status' => $status
+            ]);
+        });
 
         return back()->with('success', 'Payment recorded successfully.');
     }
 
     public function invoice(Bill $bill)
     {
-        $bill->load(['customer.organization', 'booking.room.roomType', 'payments.receivedBy', 'createdBy']);
+        $bill->load([
+            'customer.organization',
+            'booking.room.roomType',
+            'booking.kitchenOrders.items',
+            'booking.barOrders.items',
+            'booking.laundryOrders.items',
+            'payments.receivedBy',
+            'createdBy',
+        ]);
         $pdf = Pdf::loadView('bills.invoice', compact('bill'))
             ->setPaper('A4', 'portrait');
         return $pdf->download("Invoice-{$bill->bill_number}.pdf");

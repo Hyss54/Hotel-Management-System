@@ -5,25 +5,25 @@
 
 @section('content')
     <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <span>Recent Laundry Requests</span>
-            <div>
-                <a href="{{ route('reports.laundry') }}" class="btn btn-sm btn-outline-secondary me-2">
-                    <i class="fas fa-print"></i> Generate Report
+        <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <span class="fw-bold">Recent Laundry Requests</span>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ route('reports.laundry') }}" class="btn btn-sm btn-outline-secondary">
+                    <i class="fas fa-print me-1"></i> Generate Report
                 </a>
                 <a href="{{ route('laundry.create') }}" class="btn btn-sm btn-primary">
-                    <i class="fas fa-plus"></i> New Order
+                    <i class="fas fa-plus me-1"></i> New Order
                 </a>
             </div>
         </div>
 
         <div class="card-body border-bottom bg-light">
-            <form method="GET" class="row gx-2 gy-2 align-items-center">
-                <div class="col-auto">
+            <form method="GET" class="row g-2 align-items-center">
+                <div class="col-12 col-sm-auto">
                     <input type="text" name="search" class="form-control form-control-sm" placeholder="Order No or Guest"
                         value="{{ request('search') }}">
                 </div>
-                <div class="col-auto">
+                <div class="col-12 col-sm-auto">
                     <select name="status" class="form-select form-select-sm">
                         <option value="">All Statuses</option>
                         <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
@@ -34,8 +34,8 @@
                         <option value="cancelled" {{ request('status') == 'cancelled' ? 'selected' : '' }}>Cancelled</option>
                     </select>
                 </div>
-                <div class="col-auto">
-                    <button type="submit" class="btn btn-sm btn-secondary">Filter</button>
+                <div class="col-12 col-sm-auto">
+                    <button type="submit" class="btn btn-sm btn-secondary w-100"><i class="fas fa-filter me-1"></i> Filter</button>
                 </div>
             </form>
         </div>

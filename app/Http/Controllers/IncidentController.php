@@ -35,7 +35,7 @@ class IncidentController extends Controller
     {
         Gate::authorize('manage-incidents');
         $data = $request->validate([
-            'customer_id' => 'required|exists:customers,id',
+            'customer_id' => 'nullable|exists:customers,id',
             'room_id' => 'nullable|exists:rooms,id',
             'booking_id' => 'nullable|exists:bookings,id',
             'title' => 'required|string|max:255',
@@ -70,7 +70,7 @@ class IncidentController extends Controller
     {
         Gate::authorize('manage-incidents');
         $data = $request->validate([
-            'customer_id' => 'required|exists:customers,id',
+            'customer_id' => 'nullable|exists:customers,id',
             'room_id' => 'nullable|exists:rooms,id',
             'booking_id' => 'nullable|exists:bookings,id',
             'title' => 'required|string|max:255',

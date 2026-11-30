@@ -88,7 +88,7 @@
                         <small class="text-muted">Delete this organization and all its data. This cannot be undone.</small>
                     </div>
                     <form action="{{ route('organizations.destroy', $organization) }}" method="POST"
-                        onsubmit="return confirm('Are you sure you want to delete this organization?');">
+                        data-confirm="Are you sure you want to delete '{{ $organization->name }}'? This action cannot be undone." data-confirm-title="Delete Organization" data-confirm-btn="Yes, Delete Organization">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-outline-danger">Delete Organization</button>

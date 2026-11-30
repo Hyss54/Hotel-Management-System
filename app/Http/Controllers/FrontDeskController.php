@@ -45,6 +45,12 @@ class FrontDeskController extends Controller
             'colors' => ['#3b82f6', '#eab308', '#10b981', '#ef4444'],
         ];
 
+        // Active Shift & Handover Notes for Current Personnel
+        $activeShift = auth()->user()?->activeShift();
+        $lastHandover = \App\Models\Shift::where('status', 'closed')->latest('closed_at')->first();
+        $userShiftDrawerCash = $activeShift ? $activeShift->calculateExpectedCash() : 0;
+        $userShiftTotalIntake = $activeShift ? $activeShift->total_collected : 0;
+
         return view('frontdesk.portal', compact(
             'reservedRooms',
             'recentIncidents',
@@ -57,7 +63,11 @@ class FrontDeskController extends Controller
             'bar_today',
             'payments_today',
             'total_revenue_today',
-            'chart_data'
+            'chart_data',
+            'activeShift',
+            'lastHandover',
+            'userShiftDrawerCash',
+            'userShiftTotalIntake'
         ));
     }
 

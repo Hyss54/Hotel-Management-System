@@ -20,9 +20,19 @@ class CheckoutTest extends TestCase
         $admin = User::first();
         $this->actingAs($admin);
         
-        // Find a reserved booking
-        $booking = Booking::first();
-        $booking->update(['status' => 'checked_in']);
+        $customer = Customer::firstOrCreate(['email' => 'john@example.com'], ['name' => 'John Doe', 'phone' => '123456789']);
+        $room = Room::first();
+        $booking = Booking::create([
+            'booking_number' => 'BK-001',
+            'customer_id' => $customer->id,
+            'room_id' => $room->id,
+            'check_in_date' => now()->toDateString(),
+            'check_out_date' => now()->addDays(2)->toDateString(),
+            'status' => 'checked_in',
+            'room_charge' => 100,
+            'adults' => 1,
+            'children' => 0,
+        ]);
         
         $this->withoutExceptionHandling();
         $response = $this->post(route('bookings.check-out', $booking));

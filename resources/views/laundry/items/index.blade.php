@@ -92,7 +92,7 @@
                                         <a href="{{ route('laundry-items.edit', $item) }}" class="btn btn-sm btn-outline-primary">
                                             <i class="fas fa-edit"></i>
                                         </a>
-                                        <form action="{{ route('laundry-items.destroy', $item) }}" method="POST" onsubmit="return confirm('Are you sure?')">
+                                        <form action="{{ route('laundry-items.destroy', $item) }}" method="POST" data-confirm="Are you sure you want to delete '{{ $item->name }}' from laundry inventory?" data-confirm-title="Delete Laundry Item" data-confirm-btn="Yes, Delete Item">
                                             @csrf @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-outline-danger">
                                                 <i class="fas fa-trash"></i>
@@ -212,9 +212,9 @@
                         <td class="small text-muted">{{ $req->notes ?? '-' }}</td>
                         <td>
                             <div class="btn-group">
-                                <form action="{{ route('inventory-sync.approve-request', $req) }}" method="POST" class="d-inline">
+                                <form action="{{ route('inventory-sync.approve-request', $req) }}" method="POST" class="d-inline" data-confirm="Approve this request for {{ $req->quantity }} {{ $req->item->name ?? 'items' }}?" data-confirm-title="Confirm Approval" data-confirm-btn="Yes, Approve Request">
                                     @csrf
-                                    <button type="submit" class="btn btn-sm btn-success" onclick="return confirm('Approve this request for {{ $req->quantity }} {{ $req->item->name ?? 'items' }}?')">
+                                    <button type="submit" class="btn btn-sm btn-success">
                                         <i class="fas fa-check"></i> Approve
                                     </button>
                                 </form>

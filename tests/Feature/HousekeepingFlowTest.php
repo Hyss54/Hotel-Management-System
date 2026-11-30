@@ -17,8 +17,12 @@ class HousekeepingFlowTest extends TestCase
 
     public function test_room_becomes_dirty_and_task_is_created_on_checkout(): void
     {
-        // 1. Setup: Room, Guest, Booking (Checked-in)
         $user = User::factory()->create();
+        $user->givePermissionTo([
+            \Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'view-housekeeping-tasks', 'guard_name' => 'web']),
+            \Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'manage-housekeeping-tasks', 'guard_name' => 'web']),
+            \Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'update-housekeeping-status', 'guard_name' => 'web']),
+        ]);
         $this->actingAs($user);
 
         $roomType = RoomType::create([
