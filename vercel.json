@@ -4,11 +4,14 @@
     "functions": {
         "api/index.php": {
             "runtime": "vercel-php@0.7.2",
-            "includeFiles": "{bootstrap/**,config/**,app/**,routes/**,resources/**,storage/**,vendor/**,database/**,public/**,.env}"
+            "includeFiles": "{bootstrap/**,config/**,app/**,routes/**,resources/**,storage/**,vendor/**,database/**,public/**}"
         }
     },
     "routes": [
-        { "handle": "filesystem" },
+        { "src": "/build/(.*)", "dest": "/build/$1" },
+        { "src": "/images/(.*)", "dest": "/images/$1" },
+        { "src": "/favicon.ico", "dest": "/favicon.ico" },
+        { "src": "/robots.txt", "dest": "/robots.txt" },
         { "src": "/(.*)", "dest": "/api/index.php" }
     ],
     "outputDirectory": "public",
@@ -25,6 +28,7 @@
         "VIEW_COMPILED_PATH": "/tmp/views",
         "CACHE_STORE": "array",
         "SESSION_DRIVER": "cookie",
+        "SESSION_SECURE_COOKIE": "true",
         "QUEUE_CONNECTION": "sync",
         "LOG_CHANNEL": "stderr"
     }
