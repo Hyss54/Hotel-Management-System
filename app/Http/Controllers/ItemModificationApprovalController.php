@@ -24,7 +24,7 @@ class ItemModificationApprovalController extends Controller
             $query->where('status', $request->status);
         } else {
             // Default to pending first
-            $query->orderByRaw("FIELD(status, 'pending', 'approved', 'rejected')");
+            $query->orderByRaw("CASE status WHEN 'pending' THEN 1 WHEN 'approved' THEN 2 WHEN 'rejected' THEN 3 ELSE 4 END");
         }
 
         $requests = $query->paginate(20)->withQueryString();
