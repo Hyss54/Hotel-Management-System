@@ -11,6 +11,12 @@
                     <h5 class="mb-0">Item Details</h5>
                 </div>
                 <div class="card-body">
+                    @if(!auth()->user()->hasRole('admin'))
+                        <div class="alert alert-info small mb-3">
+                            <i class="fas fa-info-circle me-1"></i>
+                            <strong>Admin Approval Required:</strong> New bar inventory items submitted here will be sent to an Administrator for approval before appearing in active bar stock.
+                        </div>
+                    @endif
                     <form action="{{ route('bar-items.store') }}" method="POST">
                         @csrf
                         <div class="mb-3">
@@ -80,7 +86,9 @@
 
                         <div class="d-flex justify-content-between">
                             <a href="{{ route('bar-items.index') }}" class="btn btn-outline-secondary">Cancel</a>
-                            <button type="submit" class="btn btn-primary px-4">Save Item</button>
+                            <button type="submit" class="btn btn-primary px-4">
+                                {{ auth()->user()->hasRole('admin') ? 'Save Item' : 'Submit for Admin Approval' }}
+                            </button>
                         </div>
                     </form>
                 </div>

@@ -87,6 +87,7 @@ class DatabaseSeeder extends Seeder
             'view-bar-orders',
             'manage-bar-orders',
             'view-bar-items',
+            'manage-bar-items',
             'manage-incidents',
             'view-incidents',
             'manage-housekeeping-tasks',

@@ -44,14 +44,18 @@
         </div>
     @endif
 
+    @php
+        $canManageBarItems = auth()->user()->can('manage-bar-items') || auth()->user()->hasRole('front_desk');
+    @endphp
+
     <div class="card shadow-sm">
         <div class="card-header bg-white d-flex justify-content-between align-items-center">
             <h5 class="mb-0">Inventory Items</h5>
-            @can('manage-bar-items')
+            @if($canManageBarItems)
             <a href="{{ route('bar-items.create') }}" class="btn btn-sm btn-primary">
                 <i class="fas fa-plus me-1"></i> Add New Item
             </a>
-            @endcan
+            @endif
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
@@ -113,7 +117,7 @@
                                         <a href="{{ route('bar-items.show', $item) }}" class="btn btn-sm btn-outline-info" title="View Details">
                                             <i class="fas fa-eye"></i>
                                         </a>
-                                        @can('manage-bar-items')
+                                        @if($canManageBarItems)
                                         <a href="{{ route('bar-items.edit', $item) }}" class="btn btn-sm btn-outline-primary" title="Edit Item">
                                             <i class="fas fa-edit"></i>
                                         </a>
@@ -124,7 +128,7 @@
                                                 <i class="fas fa-trash"></i>
                                             </button>
                                         </form>
-                                        @endcan
+                                        @endif
                                     </div>
                                 </td>
                             </tr>

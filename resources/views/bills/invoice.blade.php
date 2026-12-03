@@ -185,12 +185,15 @@
         {{-- Centered logo --}}
         <div class="logo-header">
             @php
-                $logoPath = public_path('images/logo.png');
-                $logoSrc = file_exists($logoPath)
-                    ? 'data:image/png;base64,' . base64_encode(file_get_contents($logoPath))
-                    : asset('images/logo.png');
+                $logoPath = public_path('images/logo-invoice.jpg');
+                $logoSrc = null;
+                if (file_exists($logoPath)) {
+                    $logoSrc = 'data:image/jpeg;base64,' . base64_encode(file_get_contents($logoPath));
+                }
             @endphp
-            <img src="{{ $logoSrc }}" alt="Gold Plus Hotel Logo"><br>
+            @if($logoSrc)
+                <img src="{{ $logoSrc }}" alt="Gold Plus Hotel Logo"><br>
+            @endif
             <div class="hotel-name">Gold Plus Hotel</div>
             <div class="hotel-info">Abuakwa, Housing Road, Kumasi Ashanti Region, GPS: AH-1127-2941<br>Phone: +233 (0)55 932 5033, +233 (0)36 219 5756</div>
         </div>
@@ -203,7 +206,7 @@
                 </td>
                 <td style="width: 68%;" class="invoice-meta">
                     <strong>#{{ $bill->bill_number }}</strong> |
-                    {{ $bill->issued_at->format('M d, Y') }} |
+                    {{ ($bill->issued_at ?? $bill->created_at)?->format('M d, Y') ?? now()->format('M d, Y') }} |
                     <span class="status-badge status-{{ $bill->status == 'paid' ? 'paid' : 'issued' }}">
                         {{ $bill->status }}
                     </span>
@@ -216,20 +219,23 @@
             <tr>
                 <td style="width: 48%; padding-right: 6px;">
                     <div class="section-label">Billed To:</div>
-                    <strong>{{ $bill->customer->name }}</strong><br>
-                    @if($bill->customer->organization)
+                    <strong>{{ $bill->customer?->name ?? 'Guest' }}</strong><br>
+                    @if($bill->customer?->organization)
                         {{ $bill->customer->organization->name }}<br>
                     @endif
-                    {{ $bill->customer->phone }}
-                    @if($bill->customer->email)<br>{{ $bill->customer->email }}@endif
+                    {{ $bill->customer?->phone ?? '' }}
+                    @if($bill->customer?->email)<br>{{ $bill->customer->email }}@endif
                 </td>
                 <td style="width: 52%; padding-left: 6px;" class="text-right">
                     @if($bill->booking)
                         <div class="section-label" style="text-align: right;">Stay Details:</div>
-                        Room: {{ $bill->booking->room->room_number }} ({{ $bill->booking->room->roomType->name }})<br>
-                        In: {{ $bill->booking->check_in_date->format('M d, Y') }} |
-                        Out: {{ $bill->booking->check_out_date->format('M d, Y') }}<br>
-                        Duration: {{ $bill->booking->nights }} Night(s)
+                        Room: {{ $bill->booking->room?->room_number ?? 'N/A' }}
+                        @if($bill->booking->room?->roomType)
+                            ({{ $bill->booking->room->roomType->name }})
+                        @endif<br>
+                        In: {{ $bill->booking->check_in_date?->format('M d, Y') ?? 'N/A' }} |
+                        Out: {{ $bill->booking->check_out_date?->format('M d, Y') ?? 'N/A' }}<br>
+                        Duration: {{ $bill->booking->nights ?? 0 }} Night(s)
                     @endif
                 </td>
             </tr>
@@ -248,7 +254,7 @@
                     <td>
                         <strong>Accommodation Charge</strong>
                         @if($bill->booking)
-                            <span style="color:#666;">({{ $bill->booking->nights }} night(s) - Room {{ $bill->booking->room->room_number }})</span>
+                            <span style="color:#666;">({{ $bill->booking->nights ?? 0 }} night(s) - Room {{ $bill->booking->room?->room_number ?? 'N/A' }})</span>
                         @endif
                     </td>
                     <td class="text-right">GH₵{{ number_format($bill->room_charge, 2) }}</td>

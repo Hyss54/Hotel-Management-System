@@ -178,4 +178,52 @@ class ItemModificationApprovalTest extends TestCase
         // Should exist immediately in food_items
         $this->assertDatabaseHas('food_items', ['name' => 'Direct Admin Dish']);
     }
+
+    public function test_front_desk_can_submit_bar_inventory_item_for_admin_approval(): void
+    {
+        $frontDesk = User::factory()->create(['email' => 'fd_bar_test_' . uniqid() . '@test.com']);
+        $frontDesk->assignRole('front_desk');
+
+        $this->actingAs($frontDesk)
+            ->get(route('bar-items.index'))
+            ->assertOk()
+            ->assertSee('Add New Item');
+
+        $this->actingAs($frontDesk)
+            ->get(route('bar-items.create'))
+            ->assertOk()
+            ->assertSee('Submit for Admin Approval');
+
+        $response = $this->actingAs($frontDesk)->post(route('bar-items.store'), [
+            'name' => 'Malta Guinness Can',
+            'price' => 15.00,
+            'stock_quantity' => 48,
+            'description' => 'Non-alcoholic malt drink',
+            'is_active' => '1',
+        ]);
+
+        $response->assertRedirect(route('bar-items.index'));
+        $response->assertSessionHas('info');
+
+        // Item should NOT be live yet until Admin approves
+        $this->assertDatabaseMissing('bar_items', ['name' => 'Malta Guinness Can']);
+
+        $requestModel = ItemModificationRequest::where('item_type', 'bar')
+            ->where('action', 'create')
+            ->where('requested_by', $frontDesk->id)
+            ->firstOrFail();
+
+        $this->assertEquals('pending', $requestModel->status);
+
+        // Admin approves the request
+        $adminUser = $this->getAdminUser();
+        $this->actingAs($adminUser)
+            ->post(route('approvals.approve', $requestModel))
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('bar_items', [
+            'name' => 'Malta Guinness Can',
+            'stock_quantity' => 48,
+        ]);
+    }
 }

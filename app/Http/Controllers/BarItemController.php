@@ -33,13 +33,13 @@ class BarItemController extends Controller
 
     public function create()
     {
-        Gate::authorize('manage-bar-items');
+        $this->authorizeBarInventoryManagement();
         return view('bar.items.create');
     }
 
     public function store(Request $request)
     {
-        Gate::authorize('manage-bar-items');
+        $this->authorizeBarInventoryManagement();
 
         $request->validate([
             'name' => 'required|string|max:255|unique:bar_items',
@@ -79,7 +79,7 @@ class BarItemController extends Controller
 
     public function edit(BarItem $barItem)
     {
-        Gate::authorize('manage-bar-items');
+        $this->authorizeBarInventoryManagement();
         return view('bar.items.edit', compact('barItem'));
     }
 
@@ -91,7 +91,7 @@ class BarItemController extends Controller
 
     public function update(Request $request, BarItem $barItem)
     {
-        Gate::authorize('manage-bar-items');
+        $this->authorizeBarInventoryManagement();
 
         $request->validate([
             'name' => 'required|string|max:255|unique:bar_items,name,' . $barItem->id,
@@ -138,7 +138,7 @@ class BarItemController extends Controller
 
     public function destroy(BarItem $barItem)
     {
-        Gate::authorize('manage-bar-items');
+        $this->authorizeBarInventoryManagement();
 
         // If user is Admin, delete directly
         if (auth()->user()->hasRole('admin')) {
@@ -157,5 +157,13 @@ class BarItemController extends Controller
         ]);
 
         return redirect()->route('bar-items.index')->with('info', 'Bar item deletion request submitted for Admin approval.');
+    }
+
+    private function authorizeBarInventoryManagement(): void
+    {
+        $user = auth()->user();
+        if (!$user || (!$user->can('manage-bar-items') && !$user->hasRole('front_desk'))) {
+            abort(403, 'Unauthorized to manage bar inventory.');
+        }
     }
 }

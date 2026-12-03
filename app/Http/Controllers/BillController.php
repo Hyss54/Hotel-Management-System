@@ -147,8 +147,21 @@ class BillController extends Controller
             'payments.receivedBy',
             'createdBy',
         ]);
+
+        $fontDir = storage_path('fonts');
+        if (!is_dir($fontDir)) {
+            @mkdir($fontDir, 0755, true);
+        }
+        if (!is_dir($fontDir) || !is_writable($fontDir)) {
+            $fontDir = sys_get_temp_dir();
+        }
+
         $pdf = Pdf::loadView('bills.invoice', compact('bill'))
+            ->setOption('font_dir', $fontDir)
+            ->setOption('font_cache', $fontDir)
+            ->setOption('temp_dir', sys_get_temp_dir())
             ->setPaper('a5', 'portrait');
+
         return $pdf->download("Invoice-{$bill->bill_number}.pdf");
     }
 }

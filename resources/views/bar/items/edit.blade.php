@@ -11,6 +11,12 @@
                     <h5 class="mb-0">Update Item Details</h5>
                 </div>
                 <div class="card-body">
+                    @if(!auth()->user()->hasRole('admin'))
+                        <div class="alert alert-info small mb-3">
+                            <i class="fas fa-info-circle me-1"></i>
+                            <strong>Admin Approval Required:</strong> Changes submitted here will be queued for Admin approval before updating active bar stock.
+                        </div>
+                    @endif
                     <form action="{{ route('bar-items.update', $barItem) }}" method="POST">
                         @csrf
                         @method('PUT')
@@ -81,7 +87,9 @@
 
                         <div class="d-flex justify-content-between">
                             <a href="{{ route('bar-items.index') }}" class="btn btn-outline-secondary">Back to List</a>
-                            <button type="submit" class="btn btn-primary px-4">Update Item</button>
+                            <button type="submit" class="btn btn-primary px-4">
+                                {{ auth()->user()->hasRole('admin') ? 'Update Item' : 'Submit Change for Approval' }}
+                            </button>
                         </div>
                     </form>
                 </div>

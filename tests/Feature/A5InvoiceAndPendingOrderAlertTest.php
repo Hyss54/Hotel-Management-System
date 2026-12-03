@@ -335,4 +335,30 @@ class A5InvoiceAndPendingOrderAlertTest extends TestCase
         $this->assertEquals(295.00, (float) $bill->total_amount);
         $this->assertEquals(295.00, (float) $bill->balance);
     }
+
+    public function test_invoice_pdf_downloads_cleanly_for_manual_bill_without_booking_or_issued_at(): void
+    {
+        $bill = Bill::create([
+            'bill_number' => 'BILL-GPH-NULL01',
+            'booking_id' => null,
+            'customer_id' => $this->customer->id,
+            'created_by' => $this->admin->id,
+            'room_charge' => 0,
+            'kitchen_charge' => 0,
+            'laundry_charge' => 50,
+            'bar_charge' => 0,
+            'other_charges' => 0,
+            'discount' => 0,
+            'total_amount' => 50,
+            'paid_amount' => 0,
+            'balance' => 50,
+            'status' => 'issued',
+            'issued_at' => null,
+        ]);
+
+        $response = $this->get(route('bills.invoice', $bill));
+
+        $response->assertOk();
+        $response->assertHeader('content-type', 'application/pdf');
+    }
 }
