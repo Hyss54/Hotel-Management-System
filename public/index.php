@@ -18,6 +18,7 @@ if (isset($_ENV['VERCEL']) || getenv('VERCEL')) {
         '/tmp/storage/framework/cache/data',
         '/tmp/storage/framework/sessions',
         '/tmp/storage/logs',
+        '/tmp/storage/fonts',
     ];
     foreach ($dirs as $dir) {
         if (!is_dir($dir)) {
