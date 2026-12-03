@@ -6,13 +6,14 @@ use App\Models\Bill;
 use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\Payment;
+use App\Services\PendingOrderService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class BillController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, PendingOrderService $pendingOrderService)
     {
         $query = Bill::with(['customer', 'booking.room'])->latest();
         if ($request->status)
@@ -22,10 +23,11 @@ class BillController extends Controller
                 ->orWhereHas('customer', fn($q) => $q->where('name', 'like', "%{$request->search}%"));
         }
         $bills = $query->paginate(20)->withQueryString();
-        return view('bills.index', compact('bills'));
+        $pendingOrdersByBill = $pendingOrderService->forBills($bills->getCollection());
+        return view('bills.index', compact('bills', 'pendingOrdersByBill'));
     }
 
-    public function show(Bill $bill)
+    public function show(Bill $bill, PendingOrderService $pendingOrderService)
     {
         $bill->load([
             'customer.organization',
@@ -36,7 +38,8 @@ class BillController extends Controller
             'payments.receivedBy',
             'createdBy'
         ]);
-        return view('bills.show', compact('bill'));
+        $pendingOrders = $pendingOrderService->forBill($bill);
+        return view('bills.show', compact('bill', 'pendingOrders'));
     }
 
     public function create(Request $request)
@@ -145,7 +148,7 @@ class BillController extends Controller
             'createdBy',
         ]);
         $pdf = Pdf::loadView('bills.invoice', compact('bill'))
-            ->setPaper('A4', 'portrait');
+            ->setPaper('a5', 'portrait');
         return $pdf->download("Invoice-{$bill->bill_number}.pdf");
     }
 }

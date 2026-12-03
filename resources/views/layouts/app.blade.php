@@ -616,6 +616,13 @@
                     </div>
                 @endif
 
+                @if (session('warning'))
+                    <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                        <i class="fas fa-exclamation-triangle me-2"></i>{{ session('warning') }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                @endif
+
                 @if ($errors->any())
                     <div class="alert alert-danger alert-dismissible fade show">
                         <ul class="mb-0 ps-3">
@@ -804,6 +811,79 @@
                     });
                 }
             }
+
+            window.showPendingOrdersWarning = function (pendingOrders, options) {
+                if (!Array.isArray(pendingOrders) || pendingOrders.length === 0) {
+                    if (options && typeof options.onConfirm === 'function') {
+                        options.onConfirm();
+                    }
+                    return;
+                }
+
+                const opts = options || {};
+                const title = opts.title || 'Pending Orders Alert';
+                const intro = opts.intro || 'This guest still has uncompleted service orders:';
+                const confirmText = opts.confirmText || 'Proceed Anyway';
+                const cancelText = opts.cancelText || 'Go Back & Review';
+
+                const escapeHtml = function (str) {
+                    return String(str)
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;');
+                };
+
+                const listItems = pendingOrders.map(function (order) {
+                    const amount = Number(order.amount || 0).toFixed(2);
+                    const unlinkBadge = order.linked_to_booking === false
+                        ? ' <span class="badge bg-danger">Not linked to booking</span>'
+                        : '';
+                    return '<li class="mb-2 text-start">'
+                        + '<strong>' + escapeHtml(order.type) + '</strong> '
+                        + '<a href="' + escapeHtml(order.url) + '" target="_blank" class="fw-semibold text-decoration-underline">#' + escapeHtml(order.order_number) + '</a> '
+                        + '<span class="badge bg-warning text-dark">' + escapeHtml(order.status_label) + '</span>'
+                        + unlinkBadge
+                        + ' — <strong>GH₵' + amount + '</strong>'
+                        + '</li>';
+                }).join('');
+
+                const htmlBody = '<p class="mb-2">' + escapeHtml(intro) + '</p>'
+                    + '<ul class="ps-3 mb-2">' + listItems + '</ul>'
+                    + '<p class="small text-muted mb-0">Uncompleted or unlinked orders may not be included in the bill total.</p>';
+
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        title: title,
+                        html: htmlBody,
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: confirmText,
+                        cancelButtonText: cancelText,
+                        reverseButtons: true,
+                        focusCancel: true,
+                        customClass: {
+                            popup: 'rounded-4 shadow-lg border-0 p-3',
+                            confirmButton: 'btn btn-warning text-dark fw-bold px-4 py-2 m-1',
+                            cancelButton: 'btn btn-primary fw-bold px-4 py-2 m-1'
+                        },
+                        buttonsStyling: false
+                    }).then(function (result) {
+                        if (result.isConfirmed && typeof opts.onConfirm === 'function') {
+                            opts.onConfirm();
+                        }
+                    });
+                } else {
+                    const summary = pendingOrders.map(function (order) {
+                        return '- ' + order.type + ' #' + order.order_number + ' (' + order.status_label + ', GH₵' + Number(order.amount || 0).toFixed(2) + ')';
+                    }).join('\n');
+                    if (window.confirm(title + '\n\n' + intro + '\n' + summary + '\n\n' + confirmText + '?')) {
+                        if (typeof opts.onConfirm === 'function') {
+                            opts.onConfirm();
+                        }
+                    }
+                }
+            };
         });
     </script>
     @stack('scripts')

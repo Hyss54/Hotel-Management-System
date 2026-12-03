@@ -43,13 +43,21 @@
                                             'cancelled' => 'danger',
                                             default => 'secondary'
                                         };
+                                        $billPendingOrders = $pendingOrdersByBill[$bill->id] ?? [];
                                     @endphp
                                     <span class="badge bg-{{ $badgeClass }}">{{ ucfirst($bill->status) }}</span>
+                                    @if(!empty($billPendingOrders))
+                                        <span class="badge bg-warning text-dark ms-1" title="Guest has pending laundry, food, or bar orders">
+                                            <i class="fas fa-exclamation-triangle me-1"></i>{{ count($billPendingOrders) }} Pending
+                                        </span>
+                                    @endif
                                 </td>
                                 <td>
                                     <a href="{{ route('bills.show', $bill) }}" class="btn btn-sm btn-primary"><i
                                             class="fas fa-eye"></i> View</a>
-                                    <a href="{{ route('bills.invoice', $bill) }}" class="btn btn-sm btn-outline-secondary"><i
+                                    <a href="{{ route('bills.invoice', $bill) }}"
+                                        class="btn btn-sm btn-outline-secondary bill-pdf-link"
+                                        data-pending-orders='@json($billPendingOrders)'><i
                                             class="fas fa-download"></i> PDF</a>
                                 </td>
                             </tr>
@@ -67,3 +75,29 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.bill-pdf-link').forEach(function (link) {
+                link.addEventListener('click', function (e) {
+                    const pendingOrders = JSON.parse(link.getAttribute('data-pending-orders') || '[]');
+                    if (pendingOrders.length === 0) {
+                        return;
+                    }
+                    e.preventDefault();
+                    const href = link.getAttribute('href');
+                    window.showPendingOrdersWarning(pendingOrders, {
+                        title: 'Pending Orders Alert Before Printing!',
+                        intro: 'This guest still has pending/uncompleted orders before downloading the A5 invoice PDF:',
+                        confirmText: 'Download PDF Anyway',
+                        cancelText: 'Cancel & Review',
+                        onConfirm: function () {
+                            window.location.href = href;
+                        }
+                    });
+                });
+            });
+        });
+    </script>
+@endpush

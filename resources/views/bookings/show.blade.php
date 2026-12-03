@@ -4,6 +4,8 @@
 @section('page_title', 'Booking: ' . $booking->booking_number)
 
 @section('content')
+    @include('partials.pending-orders-alert', ['pendingOrders' => $pendingOrders ?? [], 'context' => 'checkout'])
+
     <div class="row">
         <!-- Booking Details -->
         <div class="col-md-8">
@@ -64,9 +66,12 @@
                                     Guest</button>
                             </form>
                         @elseif($booking->status == 'checked_in')
-                            <form action="{{ route('bookings.check-out', $booking) }}" method="POST" class="d-inline"
-                                data-confirm="Are you sure you want to check out this guest? This will generate their final bill and mark the room for cleaning." data-confirm-title="Confirm Guest Check Out" data-confirm-btn="Yes, Check Out & Generate Bill">
+                            <form action="{{ route('bookings.check-out', $booking) }}" method="POST" class="d-inline" id="checkoutForm"
+                                @if(empty($pendingOrders))
+                                    data-confirm="Are you sure you want to check out this guest? This will generate their final bill and mark the room for cleaning." data-confirm-title="Confirm Guest Check Out" data-confirm-btn="Yes, Check Out & Generate Bill"
+                                @endif>
                                 @csrf
+                                <input type="hidden" name="confirm_pending_orders" id="confirm_pending_orders" value="0">
                                 <button type="submit" class="btn btn-warning">
                                     <i class="fas fa-sign-out-alt"></i> Check Out Guest (Generate Bill)
                                 </button>
@@ -130,3 +135,35 @@
         </div>
     </div>
 @endsection
+
+@if(!empty($pendingOrders))
+    @push('scripts')
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const checkoutForm = document.getElementById('checkoutForm');
+                const confirmInput = document.getElementById('confirm_pending_orders');
+                const pendingOrders = @json($pendingOrders);
+
+                if (checkoutForm && pendingOrders.length > 0) {
+                    checkoutForm.addEventListener('submit', function (e) {
+                        if (checkoutForm.dataset.pendingConfirmed === 'true') {
+                            return true;
+                        }
+                        e.preventDefault();
+                        window.showPendingOrdersWarning(pendingOrders, {
+                            title: 'Pending Orders Before Check-Out!',
+                            intro: 'This guest still has pending/uncompleted orders before leaving the hotel:',
+                            confirmText: 'Check Out Anyway',
+                            cancelText: 'Go Back & Resolve',
+                            onConfirm: function () {
+                                confirmInput.value = '1';
+                                checkoutForm.dataset.pendingConfirmed = 'true';
+                                checkoutForm.submit();
+                            }
+                        });
+                    });
+                }
+            });
+        </script>
+    @endpush
+@endif

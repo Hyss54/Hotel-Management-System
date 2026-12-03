@@ -4,6 +4,8 @@
 @section('page_title', 'Bill Details: ' . $bill->bill_number)
 
 @section('content')
+    @include('partials.pending-orders-alert', ['pendingOrders' => $pendingOrders ?? [], 'context' => 'bill'])
+
     <div class="row">
         <div class="col-lg-8">
             <div class="card mb-4" id="invoice">
@@ -192,11 +194,11 @@
             <!-- Actions -->
             <div class="card mb-3">
                 <div class="card-body text-center">
-                    <a href="{{ route('bills.invoice', $bill) }}" class="btn btn-outline-primary w-100 mb-2">
-                        <i class="fas fa-download"></i> Download PDF Invoice
+                    <a href="{{ route('bills.invoice', $bill) }}" id="downloadPdfBtn" class="btn btn-outline-primary w-100 mb-2">
+                        <i class="fas fa-download"></i> Download PDF Invoice (A5)
                     </a>
-                    <button onclick="window.print()" class="btn btn-outline-secondary w-100">
-                        <i class="fas fa-print"></i> Print View
+                    <button type="button" id="printBillBtn" class="btn btn-outline-secondary w-100">
+                        <i class="fas fa-print"></i> Print View (A5)
                     </button>
                 </div>
             </div>
@@ -262,7 +264,7 @@
     @media print {
         @page {
             size: A5 portrait;
-            margin: 2.54cm;
+            margin: 10mm;
         }
 
         /* Hide everything, then show only invoice */
@@ -277,12 +279,17 @@
             left: 0;
             top: 0;
             width: 100%;
+            max-width: 100%;
         }
 
         /* Show print-only elements, hide screen-only elements */
         .print-logo-center {
             display: block !important;
             text-align: center !important;
+        }
+        .print-logo-center img {
+            height: 36px !important;
+            margin-bottom: 3px !important;
         }
         .screen-header {
             display: none !important;
@@ -291,10 +298,10 @@
             display: block !important;
         }
 
-        /* Base typography */
+        /* Base typography tuned for A5 (148mm x 210mm) */
         body {
-            font-size: 13px !important;
-            line-height: 1.4 !important;
+            font-size: 10px !important;
+            line-height: 1.35 !important;
             margin: 0 !important;
             padding: 0 !important;
         }
@@ -308,6 +315,10 @@
 
         .card-body {
             padding: 0 !important;
+        }
+
+        .table-responsive {
+            overflow: visible !important;
         }
 
         /* Reset Bootstrap row negative margins */
@@ -330,7 +341,8 @@
             width: 50% !important;
             max-width: 50% !important;
             flex: 0 0 50% !important;
-            padding: 0 10px !important;
+            padding: 0 4px !important;
+            font-size: 9px !important;
         }
 
         .col-lg-8 {
@@ -342,23 +354,23 @@
 
         /* Typography */
         h3 {
-            font-size: 20px !important;
-            margin-bottom: 3px !important;
+            font-size: 15px !important;
+            margin-bottom: 2px !important;
         }
 
         h4 {
-            font-size: 18px !important;
-            margin-bottom: 3px !important;
+            font-size: 14px !important;
+            margin-bottom: 2px !important;
         }
 
         h6 {
-            font-size: 13px !important;
-            margin-bottom: 3px !important;
+            font-size: 10px !important;
+            margin-bottom: 2px !important;
         }
 
         .badge {
-            font-size: 11px !important;
-            padding: 3px 8px !important;
+            font-size: 8.5px !important;
+            padding: 2px 6px !important;
         }
 
         /* Reduce spacing */
@@ -371,32 +383,82 @@
         }
 
         /* Table styling */
+        .table {
+            width: 100% !important;
+            table-layout: fixed !important;
+        }
+
         .table th {
-            padding: 4px 8px !important;
-            font-size: 12px !important;
+            padding: 4px 6px !important;
+            font-size: 9.5px !important;
         }
 
         .table td {
-            padding: 4px 8px !important;
-            font-size: 12px !important;
+            padding: 4px 6px !important;
+            font-size: 9.5px !important;
+            word-wrap: break-word !important;
         }
 
         .fs-5 {
-            font-size: 14px !important;
+            font-size: 11.5px !important;
         }
 
         /* Footer */
         .print-footer {
-            margin-top: 10px !important;
-            padding-top: 8px !important;
-            font-size: 11px !important;
+            margin-top: 8px !important;
+            padding-top: 6px !important;
+            font-size: 8.5px !important;
         }
 
         /* Hide non-invoice elements */
         .col-lg-4, nav, .sidebar, .navbar, header, footer,
-        .page-header, .breadcrumb, .btn, .alert {
+        .page-header, .breadcrumb, .btn, .alert, .d-print-none {
             display: none !important;
         }
     }
 </style>
 @endsection
+
+@push('scripts')
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const pendingOrders = @json($pendingOrders ?? []);
+            const downloadBtn = document.getElementById('downloadPdfBtn');
+            const printBtn = document.getElementById('printBillBtn');
+
+            if (printBtn) {
+                printBtn.addEventListener('click', function () {
+                    if (pendingOrders.length === 0) {
+                        window.print();
+                        return;
+                    }
+                    window.showPendingOrdersWarning(pendingOrders, {
+                        title: 'Pending Orders Alert Before Printing!',
+                        intro: 'This guest still has pending/uncompleted orders before printing the bill:',
+                        confirmText: 'Print Anyway',
+                        cancelText: 'Cancel & Review',
+                        onConfirm: function () {
+                            window.print();
+                        }
+                    });
+                });
+            }
+
+            if (downloadBtn && pendingOrders.length > 0) {
+                downloadBtn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const href = downloadBtn.getAttribute('href');
+                    window.showPendingOrdersWarning(pendingOrders, {
+                        title: 'Pending Orders Alert Before Printing!',
+                        intro: 'This guest still has pending/uncompleted orders before downloading the A5 invoice PDF:',
+                        confirmText: 'Download PDF Anyway',
+                        cancelText: 'Cancel & Review',
+                        onConfirm: function () {
+                            window.location.href = href;
+                        }
+                    });
+                });
+            }
+        });
+    </script>
+@endpush

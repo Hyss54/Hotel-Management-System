@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\HousekeepingTask;
+use App\Services\PendingOrderService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -100,10 +101,11 @@ class BookingController extends Controller
         return redirect()->route('bookings.show', $booking)->with('success', 'Booking created successfully.');
     }
 
-    public function show(Booking $booking)
+    public function show(Booking $booking, PendingOrderService $pendingOrderService)
     {
         $booking->load(['customer.organization', 'room.roomType', 'kitchenOrders.items', 'laundryOrders.items', 'barOrders.items', 'bill.payments', 'createdBy']);
-        return view('bookings.show', compact('booking'));
+        $pendingOrders = $pendingOrderService->forBooking($booking);
+        return view('bookings.show', compact('booking', 'pendingOrders'));
     }
 
     public function checkIn(Booking $booking)
@@ -116,10 +118,18 @@ class BookingController extends Controller
         return back()->with('success', 'Guest checked in successfully.');
     }
 
-    public function checkOut(Booking $booking)
+    public function checkOut(Request $request, Booking $booking, PendingOrderService $pendingOrderService)
     {
         if ($booking->status !== 'checked_in') {
             return back()->with('error', 'Only checked-in bookings can be checked out.');
+        }
+
+        $pendingOrders = $pendingOrderService->forBooking($booking);
+        if (!empty($pendingOrders) && !$request->boolean('confirm_pending_orders')) {
+            return back()->with(
+                'warning',
+                'Alert: This guest has pending/incomplete orders (' . $pendingOrderService->summarize($pendingOrders) . '). Please complete or cancel them before check-out.'
+            );
         }
 
         try {
@@ -164,7 +174,17 @@ class BookingController extends Controller
                 }
             });
 
-            return redirect()->route('bookings.show', $booking)->with('success', 'Guest checked out successfully. Bill generated and room marked for cleaning.');
+            $redirect = redirect()->route('bookings.show', $booking)
+                ->with('success', 'Guest checked out successfully. Bill generated and room marked for cleaning.');
+
+            if (!empty($pendingOrders)) {
+                $redirect->with(
+                    'warning',
+                    'Reminder: Guest still has uncompleted orders (' . $pendingOrderService->summarize($pendingOrders) . ').'
+                );
+            }
+
+            return $redirect;
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('Checkout failed for booking ' . $booking->id . ': ' . $e->getMessage());
             return back()->with('error', 'An error occurred during checkout: ' . $e->getMessage());
