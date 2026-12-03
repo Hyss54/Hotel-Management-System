@@ -7,25 +7,30 @@
     <style>
         @page {
             size: A5 portrait;
-            margin: 10mm 10mm;
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+            margin: 12mm;
         }
 
         body {
             font-family: 'DejaVu Sans', sans-serif;
-            font-size: 9.5px;
+            font-size: 9px;
             color: #333;
             line-height: 1.35;
+            margin: 0;
+            padding: 0;
+        }
+
+        table {
+            border-collapse: collapse;
+        }
+
+        p {
+            margin: 2px 0;
         }
 
         .invoice-box {
             width: 100%;
             padding: 0;
+            margin: 0;
         }
 
         /* Centered logo header */
@@ -37,18 +42,18 @@
         }
 
         .logo-header img {
-            height: 36px;
+            height: 34px;
             margin-bottom: 3px;
         }
 
         .hotel-name {
-            font-size: 15px;
+            font-size: 14px;
             font-weight: bold;
             color: #0f172a;
         }
 
         .hotel-info {
-            font-size: 8px;
+            font-size: 7.5px;
             color: #555;
             word-wrap: break-word;
         }
@@ -65,13 +70,13 @@
         }
 
         .invoice-title {
-            font-size: 15px;
+            font-size: 14px;
             font-weight: bold;
             color: #3b82f6;
         }
 
         .invoice-meta {
-            font-size: 8.5px;
+            font-size: 8px;
             text-align: right;
         }
 
@@ -84,13 +89,13 @@
 
         .details-table td {
             vertical-align: top;
-            font-size: 8.5px;
+            font-size: 8px;
             word-wrap: break-word;
         }
 
         .section-label {
             font-weight: bold;
-            font-size: 8.5px;
+            font-size: 8px;
             color: #666;
             margin-bottom: 2px;
         }
@@ -105,22 +110,22 @@
 
         .items-table th {
             background: #f8fafc;
-            padding: 4px 6px;
+            padding: 4px 5px;
             border-bottom: 1px solid #ddd;
             text-align: left;
-            font-size: 9px;
+            font-size: 8.5px;
         }
 
         .items-table td {
-            padding: 4px 6px;
+            padding: 4px 5px;
             border-bottom: 1px solid #eee;
-            font-size: 9px;
+            font-size: 8.5px;
             word-wrap: break-word;
             vertical-align: top;
         }
 
         .items-sublist {
-            font-size: 8px;
+            font-size: 7.5px;
             color: #555;
             padding-left: 8px;
             margin-top: 2px;
@@ -132,27 +137,27 @@
 
         /* Totals */
         .totals-table {
-            width: 58%;
+            width: 60%;
             float: right;
             border-collapse: collapse;
         }
 
         .totals-table td {
-            padding: 2px 6px;
-            font-size: 9px;
+            padding: 2px 5px;
+            font-size: 8.5px;
         }
 
         .totals-table .total-row {
-            font-size: 11px;
+            font-size: 10.5px;
             font-weight: bold;
             border-top: 1.5px solid #eab308;
         }
 
         .status-badge {
             display: inline-block;
-            padding: 2px 6px;
+            padding: 2px 5px;
             border-radius: 3px;
-            font-size: 8px;
+            font-size: 7.5px;
             font-weight: bold;
             text-transform: uppercase;
         }
@@ -172,7 +177,7 @@
             margin-top: 10px;
             text-align: center;
             color: #777;
-            font-size: 8px;
+            font-size: 7.5px;
             border-top: 1px solid #ddd;
             padding-top: 6px;
         }
@@ -245,8 +250,8 @@
         <table class="items-table">
             <thead>
                 <tr>
-                    <th style="width: 72%;">Description</th>
-                    <th class="text-right" style="width: 28%;">Amount (GH₵)</th>
+                    <th style="width: 70%;">Description</th>
+                    <th class="text-right" style="width: 30%;">Amount (GH₵)</th>
                 </tr>
             </thead>
             <tbody>

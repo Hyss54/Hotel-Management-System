@@ -264,22 +264,25 @@
     @media print {
         @page {
             size: A5 portrait;
-            margin: 10mm;
+            margin: 12mm;
         }
 
-        /* Hide everything, then show only invoice */
-        body * {
-            visibility: hidden;
+        /* Hide non-invoice elements */
+        #sidebar, .sidebar-backdrop, .top-navbar, .col-lg-4,
+        nav, header, footer, .page-header, .breadcrumb, .btn, .alert, .d-print-none {
+            display: none !important;
         }
-        #invoice, #invoice * {
-            visibility: visible;
+
+        #content, .main-container {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
         }
+
         #invoice {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            max-width: 100%;
+            position: static !important;
+            width: 100% !important;
+            max-width: 100% !important;
         }
 
         /* Show print-only elements, hide screen-only elements */

@@ -418,5 +418,11 @@ class A5InvoiceAndPendingOrderAlertTest extends TestCase
         // UTF-16BE encoding of "GH₵" is \x00G\x00H\x20\xb5
         $this->assertTrue(str_contains($textStreams, "\x00G\x00H\x20\xb5"));
         $this->assertFalse(str_contains($textStreams, "\x00G\x00H\x00?"));
+
+        // Ensure @page 12mm margins are preserved (not reset to 0 by CSS *)
+        preg_match_all('/BT ([\d\.]+) [\d\.]+ Td/', $textStreams, $xMatches);
+        $this->assertNotEmpty($xMatches[1]);
+        $minX = min(array_map('floatval', $xMatches[1]));
+        $this->assertGreaterThanOrEqual(30.0, $minX);
     }
 }
