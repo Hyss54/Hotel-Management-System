@@ -4,6 +4,30 @@
 @section('page_title', 'Front Desk Command Center')
 
 @section('content')
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <span class="badge bg-primary text-uppercase">Front Desk Desk</span>
+            <span class="small text-muted ms-2">{{ now()->format('l, M d, Y') }}</span>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            @can('manage-bookings')
+                <a href="{{ route('bookings.create') }}" class="btn btn-sm btn-primary">
+                    <i class="fas fa-plus me-1"></i> New Booking / Check-in
+                </a>
+            @endcan
+            @can('view-bills')
+                <a href="{{ route('bills.index') }}" class="btn btn-sm btn-outline-success">
+                    <i class="fas fa-file-invoice-dollar me-1"></i> Bills &amp; Payments
+                </a>
+            @endcan
+            @can('manage-incidents')
+                <a href="{{ route('incidents.create') }}" class="btn btn-sm btn-outline-danger">
+                    <i class="fas fa-exclamation-triangle me-1"></i> Report Incident
+                </a>
+            @endcan
+        </div>
+    </div>
+
     <!-- Shift & Cashier Session Notification / Widget -->
     <div class="row g-3 mb-3">
         <div class="col-12">
@@ -92,18 +116,19 @@
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="card stat-card bg-warning text-dark h-100 mb-0">
                 <div class="card-body">
-                    <h6 class="text-uppercase small fw-bold text-dark-50">Reserved Rooms</h6>
+                    <h6 class="text-uppercase small fw-bold text-dark-50">Reserved Arrivals</h6>
                     <h2 class="mb-0 fw-bold">{{ $reservedRooms->count() }}</h2>
-                    <i class="fas fa-users icon"></i>
+                    <i class="fas fa-calendar-check icon"></i>
                 </div>
             </div>
         </div>
         <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card stat-card bg-danger text-white h-100 mb-0">
+            <div class="card stat-card bg-secondary text-white h-100 mb-0">
                 <div class="card-body">
-                    <h6 class="text-uppercase small fw-bold text-white-50">Maintenance</h6>
-                    <h2 class="mb-0 fw-bold">{{ $maintenanceRooms }}</h2>
-                    <i class="fas fa-tools icon"></i>
+                    <h6 class="text-uppercase small fw-bold text-white-50">Dirty / Cleaning</h6>
+                    <h2 class="mb-0 fw-bold">{{ $dirtyRooms ?? 0 }}</h2>
+                    <small class="text-white-50">Maintenance: {{ $maintenanceRooms }}</small>
+                    <i class="fas fa-broom icon"></i>
                 </div>
             </div>
         </div>
@@ -114,10 +139,10 @@
         <div class="col-12">
             <div class="card shadow-sm border-0 h-100">
                 <div class="card-header bg-white d-flex flex-wrap gap-2 justify-content-between align-items-center">
-                    <h6 class="mb-0 fw-bold"><i class="fas fa-chart-pie me-2 text-primary"></i> Today's Revenue Breakdown (Total: GH₵{{ number_format($total_revenue_today, 2) }})</h6>
+                    <h6 class="mb-0 fw-bold"><i class="fas fa-chart-pie me-2 text-primary"></i> Today's Collections &amp; Shift Intake (Collected Today: GH₵{{ number_format($payments_today, 2) }})</h6>
                 </div>
                 <div class="card-body d-flex justify-content-center align-items-center">
-                    <div style="position: relative; height: 300px; width: 100%;">
+                    <div style="position: relative; height: 240px; width: 100%;">
                         <canvas id="revenueChart"></canvas>
                     </div>
                 </div>
@@ -126,70 +151,146 @@
     </div>
 
     <div class="row g-3">
-        <!-- Reserved Rooms Management -->
+        <!-- Active Guests & Reserved Arrivals Management -->
         <div class="col-12 col-lg-8">
             <div class="card shadow-sm mb-4">
                 <div class="card-header bg-white d-flex flex-wrap gap-2 justify-content-between align-items-center">
-                    <h6 class="mb-0 fw-bold">Reserved Rooms Management</h6>
-                    <div class="input-group input-group-sm" style="max-width: 260px; min-width: 180px;">
+                    <ul class="nav nav-pills nav-pills-sm" id="frontdeskTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active py-1 px-3 small fw-semibold" data-bs-toggle="pill" data-bs-target="#tab-checked-in" type="button">
+                                Checked-In Guests ({{ ($checkedInBookings ?? collect())->count() }})
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link py-1 px-3 small fw-semibold" data-bs-toggle="pill" data-bs-target="#tab-reserved" type="button">
+                                Reserved Arrivals ({{ $reservedRooms->count() }})
+                            </button>
+                        </li>
+                    </ul>
+                    <div class="input-group input-group-sm" style="max-width: 240px; min-width: 170px;">
                         <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
                         <input type="text" id="guestSearch" class="form-control bg-light border-start-0"
                             placeholder="Search Guest or Room...">
                     </div>
                 </div>
                 <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0" id="guestTable">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Room</th>
-                                    <th>Guest Name</th>
-                                    <th>Check-in</th>
-                                    <th>Quick Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($reservedRooms as $booking)
-                                    <tr>
-                                        <td><span class="badge bg-light text-dark border">Room {{ $booking->room->room_number }}</span></td>
-                                        <td>
-                                            <strong>{{ $booking->customer->name }}</strong><br>
-                                            <small class="text-muted">{{ $booking->customer->phone }}</small>
-                                        </td>
-                                        <td>{{ $booking->check_in_date->format('M d, Y') }}</td>
-                                        <td>
-                                            <div class="btn-group btn-group-sm">
-                                                <a href="{{ route('bookings.show', $booking) }}" class="btn btn-outline-primary"
-                                                    title="Manage Booking">
-                                                    <i class="fas fa-calendar-check"></i>
-                                                </a>
-                                                @can('manage-incidents')
-                                                <a href="{{ route('incidents.create', ['customer_id' => $booking->customer_id, 'room_id' => $booking->room_id, 'booking_id' => $booking->id]) }}"
-                                                    class="btn btn-outline-danger" title="Report Incident">
-                                                    <i class="fas fa-exclamation-triangle"></i>
-                                                </a>
-                                                @endcan
-                                                <a href="{{ route('kitchen.create', ['booking_id' => $booking->id]) }}"
-                                                    class="btn btn-outline-success" title="Add Kitchen Order">
-                                                    <i class="fas fa-utensils"></i>
-                                                </a>
-                                                <a href="{{ route('bar.create', ['booking_id' => $booking->id]) }}"
-                                                    class="btn btn-outline-info" title="Add Bar Order">
-                                                    <i class="fas fa-glass-martini-alt"></i>
-                                                </a>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="4" class="text-center py-5 text-muted">
-                                            <i class="fas fa-user-slash fa-3x mb-3 opacity-25"></i><br>
-                                            No guests currently reserved.
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                    <div class="tab-content">
+                        {{-- Checked-In Guests --}}
+                        <div class="tab-pane fade show active" id="tab-checked-in">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0 frontdesk-filterable">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Room</th>
+                                            <th>Guest Name</th>
+                                            <th>Check-out</th>
+                                            <th>Quick Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse($checkedInBookings ?? [] as $booking)
+                                            @php $pendingCnt = $pendingOrdersByBooking[$booking->id] ?? 0; @endphp
+                                            <tr>
+                                                <td><span class="badge bg-success-subtle text-success border border-success-subtle">Room {{ $booking->room->room_number }}</span></td>
+                                                <td>
+                                                    <strong>{{ $booking->customer->name }}</strong>
+                                                    @if($pendingCnt > 0)
+                                                        <span class="badge bg-warning text-dark ms-1" title="Pending laundry, food, or bar orders">
+                                                            <i class="fas fa-exclamation-triangle me-1"></i>{{ $pendingCnt }} Pending
+                                                        </span>
+                                                    @endif
+                                                    <br><small class="text-muted">{{ $booking->customer->phone }}</small>
+                                                </td>
+                                                <td>
+                                                    {{ $booking->check_out_date->format('M d, Y') }}
+                                                    @if($booking->check_out_date->isToday())
+                                                        <span class="badge bg-info text-dark ms-1">Due Today</span>
+                                                    @elseif($booking->check_out_date->isPast())
+                                                        <span class="badge bg-danger ms-1">Overdue</span>
+                                                    @endif
+                                                </td>
+                                                <td>
+                                                    <div class="btn-group btn-group-sm">
+                                                        <a href="{{ route('bookings.show', $booking) }}" class="btn btn-outline-primary"
+                                                            title="Manage / Check Out">
+                                                            <i class="fas fa-sign-out-alt"></i> Manage
+                                                        </a>
+                                                        <a href="{{ route('kitchen.create', ['booking_id' => $booking->id]) }}"
+                                                            class="btn btn-outline-success" title="Add Kitchen Order">
+                                                            <i class="fas fa-utensils"></i>
+                                                        </a>
+                                                        <a href="{{ route('laundry.create', ['booking_id' => $booking->id]) }}"
+                                                            class="btn btn-outline-secondary" title="Add Laundry Order">
+                                                            <i class="fas fa-tshirt"></i>
+                                                        </a>
+                                                        <a href="{{ route('bar.create', ['booking_id' => $booking->id]) }}"
+                                                            class="btn btn-outline-info" title="Add Bar Order">
+                                                            <i class="fas fa-glass-martini-alt"></i>
+                                                        </a>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        @empty
+                                            <tr>
+                                                <td colspan="4" class="text-center py-5 text-muted">
+                                                    <i class="fas fa-bed fa-3x mb-3 opacity-25"></i><br>
+                                                    No guests currently checked in.
+                                                </td>
+                                            </tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        {{-- Reserved Arrivals --}}
+                        <div class="tab-pane fade" id="tab-reserved">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0 frontdesk-filterable">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Room</th>
+                                            <th>Guest Name</th>
+                                            <th>Check-in</th>
+                                            <th>Quick Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse($reservedRooms as $booking)
+                                            <tr>
+                                                <td><span class="badge bg-light text-dark border">Room {{ $booking->room->room_number }}</span></td>
+                                                <td>
+                                                    <strong>{{ $booking->customer->name }}</strong><br>
+                                                    <small class="text-muted">{{ $booking->customer->phone }}</small>
+                                                </td>
+                                                <td>{{ $booking->check_in_date->format('M d, Y') }}</td>
+                                                <td>
+                                                    <div class="btn-group btn-group-sm">
+                                                        <a href="{{ route('bookings.show', $booking) }}" class="btn btn-outline-primary"
+                                                            title="Manage / Check In">
+                                                            <i class="fas fa-calendar-check"></i> Check In
+                                                        </a>
+                                                        @can('manage-incidents')
+                                                        <a href="{{ route('incidents.create', ['customer_id' => $booking->customer_id, 'room_id' => $booking->room_id, 'booking_id' => $booking->id]) }}"
+                                                            class="btn btn-outline-danger" title="Report Incident">
+                                                            <i class="fas fa-exclamation-triangle"></i>
+                                                        </a>
+                                                        @endcan
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        @empty
+                                            <tr>
+                                                <td colspan="4" class="text-center py-5 text-muted">
+                                                    <i class="fas fa-user-slash fa-3x mb-3 opacity-25"></i><br>
+                                                    No guests currently reserved.
+                                                </td>
+                                            </tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -244,12 +345,10 @@
     <script>
         document.getElementById('guestSearch').addEventListener('keyup', function () {
             let filter = this.value.toUpperCase();
-            let trs = document.getElementById('guestTable').getElementsByTagName('tr');
-
-            for (let i = 1; i < trs.length; i++) {
-                let text = trs[i].textContent.toUpperCase();
-                trs[i].style.display = text.indexOf(filter) > -1 ? '' : 'none';
-            }
+            document.querySelectorAll('.frontdesk-filterable tbody tr').forEach(function (row) {
+                let text = row.textContent.toUpperCase();
+                row.style.display = text.indexOf(filter) > -1 ? '' : 'none';
+            });
         });
     </script>
 @endsection

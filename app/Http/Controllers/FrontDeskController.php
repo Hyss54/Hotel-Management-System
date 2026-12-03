@@ -6,15 +6,30 @@ use App\Models\Booking;
 use App\Models\Incident;
 use App\Models\Room;
 use App\Models\Customer;
+use App\Services\PendingOrderService;
 use Illuminate\Http\Request;
 
 class FrontDeskController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, PendingOrderService $pendingOrderService)
     {
         $reservedRooms = Booking::with(['customer', 'room.roomType'])
             ->where('status', 'reserved')
+            ->orderBy('check_in_date')
             ->get();
+
+        $checkedInBookings = Booking::with(['customer', 'room.roomType'])
+            ->where('status', 'checked_in')
+            ->orderBy('check_out_date')
+            ->get();
+
+        $pendingOrdersByBooking = [];
+        foreach ($checkedInBookings as $booking) {
+            $pending = $pendingOrderService->forBooking($booking);
+            if (!empty($pending)) {
+                $pendingOrdersByBooking[$booking->id] = count($pending);
+            }
+        }
 
         $recentIncidents = Incident::with(['customer', 'room', 'reporter'])
             ->latest()
@@ -23,6 +38,7 @@ class FrontDeskController extends Controller
 
         $availableRooms = Room::where('status', 'available')->where('is_active', true)->count();
         $occupiedRooms = Room::where('status', 'occupied')->count();
+        $dirtyRooms = Room::whereIn('status', ['dirty', 'cleaning'])->where('is_active', true)->count();
         $maintenanceRooms = Room::where('status', 'maintenance')->count();
 
         // Revenue today (Front Desk sees all)
@@ -53,9 +69,12 @@ class FrontDeskController extends Controller
 
         return view('frontdesk.portal', compact(
             'reservedRooms',
+            'checkedInBookings',
+            'pendingOrdersByBooking',
             'recentIncidents',
             'availableRooms',
             'occupiedRooms',
+            'dirtyRooms',
             'maintenanceRooms',
             'accommodation_today',
             'kitchen_today',
