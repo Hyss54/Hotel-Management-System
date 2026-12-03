@@ -74,7 +74,14 @@
                                         </select>
                                     </form>
                                 </td>
-                                <td>GH₵{{ number_format($order->total_amount, 2) }}</td>
+                                <td>
+                                    @if($order->total_amount <= 0 && $order->status !== 'cancelled')
+                                        <span class="text-danger fw-bold">GH₵0.00</span>
+                                        <br><a href="{{ route('laundry.show', $order) }}" class="badge bg-danger text-decoration-none">Set Price</a>
+                                    @else
+                                        GH₵{{ number_format($order->total_amount, 2) }}
+                                    @endif
+                                </td>
                                 <td>
                                     <a href="{{ route('laundry.show', $order) }}"
                                         class="btn btn-sm btn-info text-white">View</a>

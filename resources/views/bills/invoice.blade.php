@@ -246,7 +246,7 @@
             <thead>
                 <tr>
                     <th style="width: 72%;">Description</th>
-                    <th class="text-right" style="width: 28%;">Amount (GHS)</th>
+                    <th class="text-right" style="width: 28%;">Amount (GH₵)</th>
                 </tr>
             </thead>
             <tbody>

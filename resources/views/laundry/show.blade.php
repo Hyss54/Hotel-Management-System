@@ -57,6 +57,12 @@
                     @if($laundry->items->isNotEmpty())
                         <div class="mb-4">
                             <h6 class="text-muted">Order Items &amp; Pricing</h6>
+                            @if($laundry->total_amount <= 0 && $laundry->status !== 'cancelled')
+                                <div class="alert alert-warning py-2 small mb-2">
+                                    <i class="fas fa-exclamation-triangle me-1"></i>
+                                    This laundry order currently shows <strong>GH₵0.00</strong>. Enter the item unit price(s) below and click <strong>Update Item Prices &amp; Sync Bill</strong> so it is added to the guest's bill.
+                                </div>
+                            @endif
                             <form action="{{ route('laundry.update', $laundry) }}" method="POST">
                                 @csrf
                                 @method('PATCH')

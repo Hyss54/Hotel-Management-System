@@ -81,7 +81,7 @@
                             <thead class="table-light">
                                 <tr>
                                     <th>Description</th>
-                                    <th class="text-end">Amount</th>
+                                    <th class="text-end">Amount (GH₵)</th>
                                 </tr>
                             </thead>
                             <tbody>

@@ -82,7 +82,7 @@
                                         <td>
                                             <input type="number" name="items[0][unit_price]"
                                                 class="form-control form-control-sm price-input" step="0.01" min="0"
-                                                value="0.00" required>
+                                                value="" placeholder="0.00" required>
                                         </td>
                                         <td>
                                             <input type="text" name="items[0][notes]" class="form-control form-control-sm">
@@ -148,7 +148,7 @@
                         <input type="number" name="items[${itemIndex}][quantity]" class="form-control form-control-sm quantity-input" min="1" value="1" required>
                     </td>
                     <td>
-                        <input type="number" name="items[${itemIndex}][unit_price]" class="form-control form-control-sm price-input" step="0.01" min="0" value="0.00" required>
+                        <input type="number" name="items[${itemIndex}][unit_price]" class="form-control form-control-sm price-input" step="0.01" min="0" value="" placeholder="0.00" required>
                     </td>
                     <td>
                         <input type="text" name="items[${itemIndex}][notes]" class="form-control form-control-sm">

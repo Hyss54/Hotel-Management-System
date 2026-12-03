@@ -29,6 +29,11 @@ class BillController extends Controller
 
     public function show(Bill $bill, PendingOrderService $pendingOrderService)
     {
+        if ($bill->booking_id && $bill->status !== 'cancelled') {
+            $bill->syncChargesFromBooking();
+            $bill->refresh();
+        }
+
         $bill->load([
             'customer.organization',
             'booking.room.roomType',
@@ -138,6 +143,11 @@ class BillController extends Controller
 
     public function invoice(Bill $bill)
     {
+        if ($bill->booking_id && $bill->status !== 'cancelled') {
+            $bill->syncChargesFromBooking();
+            $bill->refresh();
+        }
+
         $bill->load([
             'customer.organization',
             'booking.room.roomType',
@@ -154,6 +164,16 @@ class BillController extends Controller
         }
         if (!is_dir($fontDir) || !is_writable($fontDir)) {
             $fontDir = sys_get_temp_dir();
+        }
+        // Seed pre-built DejaVu font metrics into writable font cache on serverless (e.g. Vercel /tmp)
+        $bundledCacheDir = base_path('storage/fonts');
+        if (is_dir($bundledCacheDir) && realpath($fontDir) !== realpath($bundledCacheDir)) {
+            foreach (glob($bundledCacheDir . '/*.json') ?: [] as $cacheFile) {
+                $target = $fontDir . DIRECTORY_SEPARATOR . basename($cacheFile);
+                if (!file_exists($target)) {
+                    @copy($cacheFile, $target);
+                }
+            }
         }
 
         $pdf = Pdf::loadView('bills.invoice', compact('bill'))

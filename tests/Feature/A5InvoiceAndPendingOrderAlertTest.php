@@ -361,4 +361,62 @@ class A5InvoiceAndPendingOrderAlertTest extends TestCase
         $response->assertOk();
         $response->assertHeader('content-type', 'application/pdf');
     }
+
+    public function test_viewing_or_downloading_existing_stale_bill_syncs_laundry_cost_and_uses_cedi_font(): void
+    {
+        LaundryOrder::create([
+            'order_number' => 'LO-STALE01',
+            'booking_id' => $this->booking->id,
+            'customer_id' => $this->customer->id,
+            'created_by' => $this->admin->id,
+            'total_amount' => 75,
+            'status' => 'delivered',
+        ]);
+
+        // Simulate an older bill saved with 0.00 laundry charge
+        $bill = Bill::create([
+            'bill_number' => 'BILL-STALE01',
+            'booking_id' => $this->booking->id,
+            'customer_id' => $this->customer->id,
+            'created_by' => $this->admin->id,
+            'room_charge' => 250,
+            'kitchen_charge' => 0,
+            'laundry_charge' => 0,
+            'bar_charge' => 0,
+            'other_charges' => 0,
+            'discount' => 0,
+            'total_amount' => 250,
+            'paid_amount' => 0,
+            'balance' => 250,
+            'status' => 'issued',
+            'issued_at' => now(),
+        ]);
+
+        $show = $this->get(route('bills.show', $bill));
+        $show->assertOk();
+        $show->assertSee('Amount (GH₵)');
+        $show->assertSee('75.00');
+        $show->assertSee('325.00');
+
+        $bill->refresh();
+        $this->assertEquals(75.00, (float) $bill->laundry_charge);
+        $this->assertEquals(325.00, (float) $bill->total_amount);
+
+        $pdfResponse = $this->get(route('bills.invoice', $bill));
+        $pdfResponse->assertOk();
+        $pdfBinary = $pdfResponse->getContent();
+        $this->assertTrue(str_contains($pdfBinary, 'DejaVuSans'));
+
+        preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $pdfBinary, $matches);
+        $textStreams = '';
+        foreach ($matches[1] as $stream) {
+            $uncompressed = @gzuncompress($stream);
+            if ($uncompressed !== false && str_contains($uncompressed, 'BT')) {
+                $textStreams .= $uncompressed;
+            }
+        }
+        // UTF-16BE encoding of "GH₵" is \x00G\x00H\x20\xb5
+        $this->assertTrue(str_contains($textStreams, "\x00G\x00H\x20\xb5"));
+        $this->assertFalse(str_contains($textStreams, "\x00G\x00H\x00?"));
+    }
 }
