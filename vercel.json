@@ -18,6 +18,7 @@
     "buildCommand": "npm run build",
     "env": {
         "VERCEL": "1",
+        "APP_NAME": "Gold Plus Hotel",
         "APP_ENV": "production",
         "APP_DEBUG": "false",
         "APP_CONFIG_CACHE": "/tmp/config.php",
