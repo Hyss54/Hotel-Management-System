@@ -98,6 +98,7 @@ class KitchenOrderController extends Controller
         }
 
         $order->update(['total_amount' => $total]);
+        $order->booking?->bill?->syncChargesFromBooking();
         return redirect()->route('kitchen.show', $order)->with('success', 'Kitchen order created.');
     }
 
@@ -111,6 +112,7 @@ class KitchenOrderController extends Controller
     {
         $request->validate(['status' => 'required|in:pending,preparing,served,cancelled']);
         $kitchen->update(['status' => $request->status]);
+        $kitchen->booking?->bill?->syncChargesFromBooking();
         return back()->with('success', 'Order status updated.');
     }
 }

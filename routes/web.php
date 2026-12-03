@@ -126,7 +126,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Laundry Department
     Route::middleware(['role_or_permission:admin|management|front_desk|laundry|manage-laundry-orders|view-laundry-orders'])->group(function () {
         Route::resource('laundry-items', LaundryItemController::class);
-        Route::resource('laundry', LaundryOrderController::class)->except(['edit', 'update', 'destroy']);
+        Route::resource('laundry', LaundryOrderController::class)->except(['edit', 'destroy']);
         Route::patch('laundry/{laundry}/status', [LaundryOrderController::class, 'updateStatus'])->name('laundry.updateStatus');
         Route::get('reports/laundry', [ReportController::class, 'laundry'])->name('reports.laundry');
     });

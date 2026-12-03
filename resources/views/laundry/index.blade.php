@@ -27,9 +27,8 @@
                     <select name="status" class="form-select form-select-sm">
                         <option value="">All Statuses</option>
                         <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
-                        <option value="processing" {{ request('status') == 'processing' ? 'selected' : '' }}>Processing
-                        </option>
-                        <option value="ready" {{ request('status') == 'ready' ? 'selected' : '' }}>Ready</option>
+                        <option value="in_progress" {{ request('status') == 'in_progress' ? 'selected' : '' }}>In Progress</option>
+                        <option value="done" {{ request('status') == 'done' ? 'selected' : '' }}>Done / Ready</option>
                         <option value="delivered" {{ request('status') == 'delivered' ? 'selected' : '' }}>Delivered</option>
                         <option value="cancelled" {{ request('status') == 'cancelled' ? 'selected' : '' }}>Cancelled</option>
                     </select>
@@ -67,15 +66,11 @@
                                         @csrf @method('PATCH')
                                         <select name="status" class="form-select form-select-sm" onchange="this.form.submit()"
                                             style="width: 130px;">
-                                            <option value="pending" {{ $order->status == 'pending' ? 'selected' : '' }}>Pending
-                                            </option>
-                                            <option value="processing" {{ $order->status == 'processing' ? 'selected' : '' }}>
-                                                Processing</option>
-                                            <option value="ready" {{ $order->status == 'ready' ? 'selected' : '' }}>Ready</option>
-                                            <option value="delivered" {{ $order->status == 'delivered' ? 'selected' : '' }}>
-                                                Delivered</option>
-                                            <option value="cancelled" {{ $order->status == 'cancelled' ? 'selected' : '' }}>
-                                                Cancelled</option>
+                                            <option value="pending" {{ $order->status == 'pending' ? 'selected' : '' }}>Pending</option>
+                                            <option value="in_progress" {{ $order->status == 'in_progress' ? 'selected' : '' }}>In Progress</option>
+                                            <option value="done" {{ $order->status == 'done' ? 'selected' : '' }}>Done / Ready</option>
+                                            <option value="delivered" {{ $order->status == 'delivered' ? 'selected' : '' }}>Delivered</option>
+                                            <option value="cancelled" {{ $order->status == 'cancelled' ? 'selected' : '' }}>Cancelled</option>
                                         </select>
                                     </form>
                                 </td>

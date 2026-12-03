@@ -43,7 +43,7 @@
                     {{-- ── Existing Customer ───────────────────────────── --}}
                     <div id="existing_customer_section" class="col-md-6 mb-3">
                         <label class="form-label">Guest / Customer *</label>
-                        <select name="customer_id" id="customer_id" class="form-select">
+                        <select name="customer_id" id="customer_id" class="form-select" data-sync-booking="true">
                             <option value="">Select Guest...</option>
                             @foreach($customers as $customer)
                                 <option value="{{ $customer->id }}" {{ old('customer_id') == $customer->id || ($selectedBooking && $selectedBooking->customer_id == $customer->id) ? 'selected' : '' }}>

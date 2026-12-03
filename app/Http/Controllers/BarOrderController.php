@@ -95,6 +95,7 @@ class BarOrderController extends Controller
         }
 
         $order->update(['total_amount' => $total]);
+        $order->booking?->bill?->syncChargesFromBooking();
         return redirect()->route('bar.show', $order)->with('success', 'Bar order created.');
     }
 
@@ -138,6 +139,7 @@ class BarOrderController extends Controller
         }
 
         $bar->update(['status' => $newStatus]);
+        $bar->booking?->bill?->syncChargesFromBooking();
         return back()->with('success', 'Order status updated.');
     }
 }

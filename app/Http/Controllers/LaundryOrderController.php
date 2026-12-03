@@ -64,19 +64,67 @@ class LaundryOrderController extends Controller
         }
 
         $order->update(['total_amount' => $total]);
+        $order->booking?->bill?->syncChargesFromBooking();
         return redirect()->route('laundry.show', $order)->with('success', 'Laundry order created.');
     }
 
     public function show(LaundryOrder $laundry)
     {
-        $laundry->load(['customer', 'booking.room', 'items', 'createdBy']);
-        return view('laundry.show', compact('laundry'));
+        $laundry->load(['customer.bookings.room', 'booking.room', 'items', 'createdBy']);
+        $customerBookings = $laundry->customer
+            ? $laundry->customer->bookings()->with('room')->whereIn('status', ['checked_in', 'checked_out'])->latest()->get()
+            : collect();
+        return view('laundry.show', compact('laundry', 'customerBookings'));
+    }
+
+    public function update(Request $request, LaundryOrder $laundry)
+    {
+        $request->validate([
+            'booking_id' => 'nullable|exists:bookings,id',
+            'items' => 'nullable|array',
+            'items.*.id' => 'required_with:items|exists:laundry_order_items,id',
+            'items.*.quantity' => 'required_with:items|integer|min:1',
+            'items.*.unit_price' => 'required_with:items|numeric|min:0',
+        ]);
+
+        $previousBookingId = $laundry->booking_id;
+
+        if ($request->has('booking_id')) {
+            $laundry->booking_id = $request->booking_id ?: null;
+        }
+
+        if ($request->has('items')) {
+            $total = 0;
+            foreach ($request->items as $itemData) {
+                $item = $laundry->items()->where('id', $itemData['id'])->first();
+                if ($item) {
+                    $itemTotal = $itemData['quantity'] * $itemData['unit_price'];
+                    $item->update([
+                        'quantity' => $itemData['quantity'],
+                        'unit_price' => $itemData['unit_price'],
+                        'total' => $itemTotal,
+                    ]);
+                    $total += $itemTotal;
+                }
+            }
+            $laundry->total_amount = $total;
+        }
+
+        $laundry->save();
+
+        if ($previousBookingId && $previousBookingId !== $laundry->booking_id) {
+            Booking::find($previousBookingId)?->bill?->syncChargesFromBooking();
+        }
+        $laundry->booking()->first()?->bill?->syncChargesFromBooking();
+
+        return back()->with('success', 'Laundry order updated and bill synced.');
     }
 
     public function updateStatus(Request $request, LaundryOrder $laundry)
     {
         $request->validate(['status' => 'required|in:pending,in_progress,done,delivered,cancelled']);
         $laundry->update(['status' => $request->status]);
-        return back()->with('success', 'Order status updated.');
+        $laundry->booking?->bill?->syncChargesFromBooking();
+        return back()->with('success', 'Order status updated and bill synced.');
     }
 }

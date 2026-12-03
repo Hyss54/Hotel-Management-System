@@ -50,9 +50,82 @@
                     <div class="mb-4">
                         <h6 class="text-muted">Order Details / Requests</h6>
                         <div class="p-3 border rounded bg-white">
-                            {{ $laundry->notes }}
+                            {{ $laundry->notes ?: 'No notes provided.' }}
                         </div>
                     </div>
+
+                    @if($laundry->items->isNotEmpty())
+                        <div class="mb-4">
+                            <h6 class="text-muted">Order Items &amp; Pricing</h6>
+                            <form action="{{ route('laundry.update', $laundry) }}" method="POST">
+                                @csrf
+                                @method('PATCH')
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-bordered align-middle">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Item</th>
+                                                <th style="width: 110px;">Qty</th>
+                                                <th style="width: 150px;">Unit Price (GH₵)</th>
+                                                <th class="text-end">Total</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach($laundry->items as $idx => $item)
+                                                <tr>
+                                                    <td>
+                                                        {{ $item->item_name }}
+                                                        @if($item->notes)
+                                                            <div class="small text-muted">{{ $item->notes }}</div>
+                                                        @endif
+                                                        <input type="hidden" name="items[{{ $idx }}][id]" value="{{ $item->id }}">
+                                                    </td>
+                                                    <td>
+                                                        <input type="number" name="items[{{ $idx }}][quantity]"
+                                                            class="form-control form-control-sm" min="1"
+                                                            value="{{ $item->quantity }}" required>
+                                                    </td>
+                                                    <td>
+                                                        <input type="number" name="items[{{ $idx }}][unit_price]"
+                                                            class="form-control form-control-sm" step="0.01" min="0"
+                                                            value="{{ number_format($item->unit_price, 2, '.', '') }}" required>
+                                                    </td>
+                                                    <td class="text-end fw-semibold">
+                                                        GH₵{{ number_format($item->total, 2) }}
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <button type="submit" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-save me-1"></i> Update Item Prices &amp; Sync Bill
+                                </button>
+                            </form>
+                        </div>
+                    @endif
+
+                    @if(!$laundry->booking && isset($customerBookings) && $customerBookings->isNotEmpty())
+                        <div class="mb-4 p-3 border border-warning rounded bg-warning-subtle">
+                            <h6 class="fw-bold mb-2"><i class="fas fa-link me-1"></i> Link to Guest Booking</h6>
+                            <p class="small text-muted mb-2">This laundry order is currently marked as Walk-in and is not included on a room bill. Link it to a booking to add its cost to the total bill:</p>
+                            <form action="{{ route('laundry.update', $laundry) }}" method="POST" class="d-flex flex-wrap gap-2 align-items-center">
+                                @csrf
+                                @method('PATCH')
+                                <select name="booking_id" class="form-select form-select-sm w-auto" required>
+                                    <option value="">Select Booking...</option>
+                                    @foreach($customerBookings as $cb)
+                                        <option value="{{ $cb->id }}">
+                                            Room {{ $cb->room->room_number }} — {{ $cb->booking_number }} ({{ ucfirst(str_replace('_', ' ', $cb->status)) }})
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-warning text-dark fw-semibold">
+                                    <i class="fas fa-plus-circle me-1"></i> Attach to Booking &amp; Update Bill
+                                </button>
+                            </form>
+                        </div>
+                    @endif
 
                     <div class="d-flex gap-2">
                         <form action="{{ route('laundry.updateStatus', $laundry) }}" method="POST"
@@ -61,13 +134,10 @@
                             @method('PATCH')
                             <select name="status" class="form-select w-auto">
                                 <option value="pending" {{ $laundry->status == 'pending' ? 'selected' : '' }}>Pending</option>
-                                <option value="processing" {{ $laundry->status == 'processing' ? 'selected' : '' }}>Processing
-                                </option>
-                                <option value="ready" {{ $laundry->status == 'ready' ? 'selected' : '' }}>Ready</option>
-                                <option value="delivered" {{ $laundry->status == 'delivered' ? 'selected' : '' }}>Delivered
-                                </option>
-                                <option value="cancelled" {{ $laundry->status == 'cancelled' ? 'selected' : '' }}>Cancelled
-                                </option>
+                                <option value="in_progress" {{ $laundry->status == 'in_progress' ? 'selected' : '' }}>In Progress</option>
+                                <option value="done" {{ $laundry->status == 'done' ? 'selected' : '' }}>Done / Ready</option>
+                                <option value="delivered" {{ $laundry->status == 'delivered' ? 'selected' : '' }}>Delivered</option>
+                                <option value="cancelled" {{ $laundry->status == 'cancelled' ? 'selected' : '' }}>Cancelled</option>
                             </select>
                             <button type="submit" class="btn btn-primary">Update Status</button>
                         </form>
@@ -83,13 +153,17 @@
                 <div class="card-body">
                     <h4 class="text-center text-success mb-3">GH₵{{ number_format($laundry->total_amount, 2) }}</h4>
                     @if($laundry->booking)
-                        <div class="alert alert-info py-2 small mb-0">
-                            <i class="fas fa-info-circle"></i> This charge will be automatically added to the guest's final
-                            check-out bill.
+                        <div class="alert alert-info py-2 small mb-2">
+                            <i class="fas fa-info-circle"></i> This charge is linked to Room {{ $laundry->booking->room->room_number }} and automatically syncs with the guest's bill.
                         </div>
+                        @if($laundry->booking->bill)
+                            <a href="{{ route('bills.show', $laundry->booking->bill) }}" class="btn btn-sm btn-primary w-100">
+                                <i class="fas fa-file-invoice me-1"></i> View Updated Bill ({{ $laundry->booking->bill->bill_number }})
+                            </a>
+                        @endif
                     @else
                         <div class="alert alert-warning py-2 small mb-0">
-                            <i class="fas fa-exclamation-triangle"></i> Walk-in order. Ensure payment is collected directly.
+                            <i class="fas fa-exclamation-triangle"></i> Walk-in order. Link it to a booking or collect payment directly.
                         </div>
                     @endif
                 </div>

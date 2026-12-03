@@ -884,6 +884,24 @@
                     }
                 }
             };
+
+            // Auto-link checked-in booking when selecting a guest on order creation forms
+            document.querySelectorAll('select[data-sync-booking="true"]').forEach(function (customerSelect) {
+                const bookingSelect = document.getElementById('booking_id');
+                if (!bookingSelect) return;
+
+                customerSelect.addEventListener('change', function () {
+                    const selectedCustomerId = this.value;
+                    if (!selectedCustomerId) {
+                        bookingSelect.value = '';
+                        return;
+                    }
+                    const matchingOption = Array.from(bookingSelect.options).find(function (opt) {
+                        return opt.getAttribute('data-customer') === selectedCustomerId;
+                    });
+                    bookingSelect.value = matchingOption ? matchingOption.value : '';
+                });
+            });
         });
     </script>
     @stack('scripts')

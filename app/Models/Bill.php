@@ -74,4 +74,43 @@ class Bill extends Model
     {
         return $this->hasMany(Payment::class);
     }
+
+    /**
+     * Recalculate service charges and totals from linked booking orders.
+     */
+    public function syncChargesFromBooking(): void
+    {
+        if (!$this->booking_id || $this->status === 'cancelled') {
+            return;
+        }
+
+        $booking = $this->booking()->first();
+        if (!$booking) {
+            return;
+        }
+
+        $kitchenTotal = (float) $booking->kitchenOrders()->where('status', '!=', 'cancelled')->sum('total_amount');
+        $laundryTotal = (float) $booking->laundryOrders()->where('status', '!=', 'cancelled')->sum('total_amount');
+        $barTotal = (float) $booking->barOrders()->where('status', '!=', 'cancelled')->sum('total_amount');
+
+        $total = max(
+            0,
+            (float) $this->room_charge + $kitchenTotal + $laundryTotal + $barTotal + (float) $this->other_charges - (float) $this->discount
+        );
+        $paidAmount = (float) $this->payments()->sum('amount');
+        $balance = max(0, $total - $paidAmount);
+        $status = $balance <= 0 && $total > 0
+            ? 'paid'
+            : ($paidAmount > 0 ? 'partial' : 'issued');
+
+        $this->update([
+            'kitchen_charge' => $kitchenTotal,
+            'laundry_charge' => $laundryTotal,
+            'bar_charge' => $barTotal,
+            'total_amount' => $total,
+            'paid_amount' => $paidAmount,
+            'balance' => $balance,
+            'status' => $status,
+        ]);
+    }
 }

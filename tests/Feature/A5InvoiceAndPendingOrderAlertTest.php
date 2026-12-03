@@ -8,6 +8,7 @@ use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\KitchenOrder;
 use App\Models\LaundryOrder;
+use App\Models\LaundryOrderItem;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\User;
@@ -243,5 +244,95 @@ class A5InvoiceAndPendingOrderAlertTest extends TestCase
         $indexResponse->assertOk();
         $indexResponse->assertSee('1 Pending');
         $indexResponse->assertSee('LO-INPROC01');
+    }
+
+    public function test_delivering_or_updating_laundry_order_syncs_existing_bill_total_and_printout(): void
+    {
+        $laundry = LaundryOrder::create([
+            'order_number' => 'LO-SYNC01',
+            'booking_id' => $this->booking->id,
+            'customer_id' => $this->customer->id,
+            'created_by' => $this->admin->id,
+            'total_amount' => 0,
+            'status' => 'pending',
+        ]);
+
+        $item = LaundryOrderItem::create([
+            'laundry_order_id' => $laundry->id,
+            'item_name' => 'Festus Laundry',
+            'quantity' => 2,
+            'unit_price' => 0,
+            'total' => 0,
+        ]);
+
+        // Guest checks out before laundry is priced/delivered
+        $this->post(route('bookings.check-out', $this->booking), [
+            'confirm_pending_orders' => '1',
+        ])->assertRedirect(route('bookings.show', $this->booking));
+
+        $bill = $this->booking->bill()->firstOrFail();
+        $this->assertEquals(0.00, (float) $bill->laundry_charge);
+        $this->assertEquals(250.00, (float) $bill->total_amount);
+
+        // Staff updates laundry item price and marks order as delivered
+        $this->patch(route('laundry.update', $laundry), [
+            'items' => [
+                [
+                    'id' => $item->id,
+                    'quantity' => 2,
+                    'unit_price' => 35,
+                ],
+            ],
+        ])->assertRedirect();
+
+        $this->patch(route('laundry.updateStatus', $laundry), [
+            'status' => 'delivered',
+        ])->assertRedirect();
+
+        $bill->refresh();
+        $this->assertEquals(70.00, (float) $bill->laundry_charge);
+        $this->assertEquals(320.00, (float) $bill->total_amount);
+        $this->assertEquals(320.00, (float) $bill->balance);
+
+        // Updated cost appears on bill show printout view
+        $billShow = $this->get(route('bills.show', $bill));
+        $billShow->assertOk();
+        $billShow->assertSee('70.00');
+        $billShow->assertSee('320.00');
+        $billShow->assertDontSee('Pending Service Orders Detected');
+    }
+
+    public function test_linking_walkin_laundry_order_to_booking_adds_cost_to_existing_bill(): void
+    {
+        $this->post(route('bookings.check-out', $this->booking))->assertRedirect();
+        $bill = $this->booking->bill()->firstOrFail();
+        $this->assertEquals(250.00, (float) $bill->total_amount);
+
+        // Unlinked laundry order created for the customer
+        $laundry = LaundryOrder::create([
+            'order_number' => 'LO-LINK01',
+            'booking_id' => null,
+            'customer_id' => $this->customer->id,
+            'created_by' => $this->admin->id,
+            'total_amount' => 45,
+            'status' => 'delivered',
+        ]);
+
+        LaundryOrderItem::create([
+            'laundry_order_id' => $laundry->id,
+            'item_name' => 'Suit Dry Clean',
+            'quantity' => 1,
+            'unit_price' => 45,
+            'total' => 45,
+        ]);
+
+        $this->patch(route('laundry.update', $laundry), [
+            'booking_id' => $this->booking->id,
+        ])->assertRedirect();
+
+        $bill->refresh();
+        $this->assertEquals(45.00, (float) $bill->laundry_charge);
+        $this->assertEquals(295.00, (float) $bill->total_amount);
+        $this->assertEquals(295.00, (float) $bill->balance);
     }
 }
