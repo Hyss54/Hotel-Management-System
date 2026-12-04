@@ -207,7 +207,7 @@
                         <td>
                             @if($req->transaction_type === 'clean_delivery')
                                 <span class="badge bg-success">Clean Request</span>
-                            @elseif($req->return_condition === 'dirty')
+                            @elseif($req->return_condition === 'dirty' || str_starts_with((string) $req->notes, '[Dirty]'))
                                 <span class="badge bg-warning text-dark">Dirty Return (To Wash)</span>
                             @else
                                 <span class="badge bg-info">Clean Return</span>

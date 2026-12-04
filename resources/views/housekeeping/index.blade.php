@@ -348,7 +348,7 @@
                                             <td class="small">
                                                 {{ $txn->room ? 'Room ' . $txn->room->room_number : 'General' }}
                                                 @if($txn->notes)
-                                                    <span class="text-muted">• {{ Str::limit($txn->notes, 30) }}</span>
+                                                    <span class="text-muted">• {{ \Illuminate\Support\Str::limit($txn->notes, 30) }}</span>
                                                 @endif
                                             </td>
                                             <td class="small">{{ $txn->creator->name ?? 'Staff' }}</td>
@@ -383,7 +383,7 @@
                                             $typeLabel = match($req->transaction_type) {
                                                 'daily_issue' => 'Daily Pick',
                                                 'clean_delivery' => 'Request',
-                                                'dirty_collection' => $req->return_condition === 'dirty' ? 'Dirty Return' : 'Return',
+                                                'dirty_collection' => ($req->return_condition === 'dirty' || str_starts_with((string) $req->notes, '[Dirty]')) ? 'Dirty Return' : 'Return',
                                                 'wash_complete' => 'Washed',
                                                 'restock' => 'Restock',
                                                 default => ucfirst(str_replace('_', ' ', $req->transaction_type)),

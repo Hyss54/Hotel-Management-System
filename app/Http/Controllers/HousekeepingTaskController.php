@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\HousekeepingTask;
 use App\Models\InventoryTransaction;
 use App\Models\LaundryItem;
+use App\Services\HousekeepingLinenSetup;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -15,6 +16,8 @@ class HousekeepingTaskController extends Controller
     public function index(Request $request)
     {
         Gate::authorize('view-housekeeping-tasks');
+        HousekeepingLinenSetup::ensureReady();
+
         $query = HousekeepingTask::with(['room', 'assignee', 'creator'])->latest();
 
         if ($request->status) {
@@ -28,27 +31,38 @@ class HousekeepingTaskController extends Controller
         $tasks = $query->paginate(20)->withQueryString();
         $rooms = Room::orderBy('room_number')->get();
         $laundryItems = LaundryItem::where('is_active', true)->orderBy('name')->get();
-        $pendingRequests = InventoryTransaction::with(['item', 'creator', 'room'])
+
+        $hasRoomColumn = HousekeepingLinenSetup::hasColumn('room_id');
+        $hasIssueDateColumn = HousekeepingLinenSetup::hasColumn('issue_date');
+
+        $txnRelations = $hasRoomColumn ? ['item', 'creator', 'room'] : ['item', 'creator'];
+
+        $pendingRequests = InventoryTransaction::with($txnRelations)
             ->latest()
             ->take(25)
             ->get();
 
-        $todayIssuedTransactions = InventoryTransaction::with(['item', 'creator', 'room'])
-            ->where('transaction_type', 'daily_issue')
-            ->where(function ($q) {
+        $todayIssuedQuery = InventoryTransaction::with($txnRelations)
+            ->where('transaction_type', 'daily_issue');
+
+        if ($hasIssueDateColumn) {
+            $todayIssuedQuery->where(function ($q) {
                 $q->whereDate('issue_date', today())
                   ->orWhere(function ($q2) {
                       $q2->whereNull('issue_date')->whereDate('created_at', today());
                   });
-            })
-            ->latest()
-            ->get();
+            });
+        } else {
+            $todayIssuedQuery->whereDate('created_at', today());
+        }
+
+        $todayIssuedTransactions = $todayIssuedQuery->latest()->get();
 
         $linenSummary = [
             'available' => (int) $laundryItems->sum('stock_quantity'),
             'in_use' => (int) $laundryItems->sum('in_housekeeping_quantity'),
             'dirty' => (int) $laundryItems->sum('dirty_quantity'),
-            'total' => (int) $laundryItems->sum->total_stock,
+            'total' => (int) $laundryItems->sum(fn ($item) => $item->total_stock),
             'picked_today' => (int) $todayIssuedTransactions->sum('quantity'),
         ];
 

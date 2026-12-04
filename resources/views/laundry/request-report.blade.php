@@ -155,7 +155,7 @@
                                     $typeLabel = match($txn->transaction_type) {
                                         'daily_issue' => 'Daily Issue',
                                         'clean_delivery' => 'Request',
-                                        'dirty_collection' => $txn->return_condition === 'dirty' ? 'Dirty Return' : 'Return',
+                                        'dirty_collection' => ($txn->return_condition === 'dirty' || str_starts_with((string) $txn->notes, '[Dirty]')) ? 'Dirty Return' : 'Return',
                                         'wash_complete' => 'Wash Complete',
                                         'restock' => 'Restock',
                                         default => ucfirst(str_replace('_', ' ', $txn->transaction_type))

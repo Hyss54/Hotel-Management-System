@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\InventoryTransaction;
 use App\Models\LaundryItem;
 use App\Models\Department;
+use App\Models\Room;
+use App\Services\HousekeepingLinenSetup;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
@@ -18,6 +20,8 @@ class InventorySynchronizationController extends Controller
      */
     public function issueDaily(Request $request)
     {
+        HousekeepingLinenSetup::ensureReady();
+
         $request->validate([
             'issue_date' => 'required|date',
             'room_id' => 'nullable|exists:rooms,id',
@@ -38,10 +42,12 @@ class InventorySynchronizationController extends Controller
 
         $housekeeping = Department::where('name', 'Housekeeping')->first();
         $laundry = Department::where('name', 'Laundry')->first();
+        $hasIssueDate = HousekeepingLinenSetup::hasColumn('issue_date');
+        $hasRoomId = HousekeepingLinenSetup::hasColumn('room_id');
 
         $summaryParts = [];
 
-        DB::transaction(function () use ($selected, $request, $housekeeping, $laundry, &$summaryParts) {
+        DB::transaction(function () use ($selected, $request, $housekeeping, $laundry, $hasIssueDate, $hasRoomId, &$summaryParts) {
             $items = LaundryItem::whereIn('id', $selected->keys())
                 ->where('is_active', true)
                 ->lockForUpdate()
@@ -68,18 +74,36 @@ class InventorySynchronizationController extends Controller
                 $item->decrement('stock_quantity', $qty);
                 $item->increment('in_housekeeping_quantity', $qty);
 
-                InventoryTransaction::create([
+                $notes = $request->notes;
+                if (!$hasIssueDate) {
+                    $notes = trim('Date: ' . $request->issue_date . ($notes ? ' | ' . $notes : ''));
+                }
+                if (!$hasRoomId && $request->room_id) {
+                    $roomNumber = Room::whereKey($request->room_id)->value('room_number');
+                    if ($roomNumber) {
+                        $notes = trim('Room ' . $roomNumber . ($notes ? ' | ' . $notes : ''));
+                    }
+                }
+
+                $payload = [
                     'laundry_item_id' => $item->id,
                     'from_department_id' => $laundry?->id,
                     'to_department_id' => $housekeeping?->id,
                     'quantity' => $qty,
                     'transaction_type' => 'daily_issue',
                     'status' => 'completed',
-                    'issue_date' => $request->issue_date,
-                    'room_id' => $request->room_id ?: null,
-                    'notes' => $request->notes,
+                    'notes' => $notes,
                     'created_by' => Auth::id(),
-                ]);
+                ];
+
+                if ($hasIssueDate) {
+                    $payload['issue_date'] = $request->issue_date;
+                }
+                if ($hasRoomId) {
+                    $payload['room_id'] = $request->room_id ?: null;
+                }
+
+                InventoryTransaction::create($payload);
 
                 $summaryParts[] = "{$qty} {$item->unit} {$item->name}";
             }
@@ -96,6 +120,8 @@ class InventorySynchronizationController extends Controller
      */
     public function collectDirty(Request $request)
     {
+        HousekeepingLinenSetup::ensureReady();
+
         $request->validate([
             'laundry_item_id' => 'required|exists:laundry_items,id',
             'quantity' => 'required|integer|min:1',
@@ -115,19 +141,33 @@ class InventorySynchronizationController extends Controller
 
         $housekeeping = Department::where('name', 'Housekeeping')->first();
         $laundry = Department::where('name', 'Laundry')->first();
+        $hasRoomId = HousekeepingLinenSetup::hasColumn('room_id');
+        $hasReturnCondition = HousekeepingLinenSetup::hasColumn('return_condition');
 
-        InventoryTransaction::create([
+        $notes = $request->notes;
+        if (!$hasReturnCondition && $request->input('return_condition') === 'dirty') {
+            $notes = trim('[Dirty] ' . ($notes ?? ''));
+        }
+
+        $payload = [
             'laundry_item_id' => $item->id,
             'from_department_id' => $housekeeping?->id,
             'to_department_id' => $laundry?->id,
             'quantity' => $request->quantity,
             'transaction_type' => 'dirty_collection',
             'status' => 'pending',
-            'room_id' => $request->room_id ?: null,
-            'return_condition' => $request->input('return_condition'),
-            'notes' => $request->notes,
+            'notes' => $notes,
             'created_by' => Auth::id(),
-        ]);
+        ];
+
+        if ($hasRoomId) {
+            $payload['room_id'] = $request->room_id ?: null;
+        }
+        if ($hasReturnCondition) {
+            $payload['return_condition'] = $request->input('return_condition');
+        }
+
+        InventoryTransaction::create($payload);
 
         return redirect()->back()->with('success', 'Return submitted. Awaiting Laundry approval.');
     }
@@ -190,7 +230,10 @@ class InventorySynchronizationController extends Controller
                 $lockedItem = LaundryItem::whereKey($item->id)->lockForUpdate()->firstOrFail();
                 $lockedItem->decrement('in_housekeeping_quantity', $transaction->quantity);
 
-                if ($transaction->return_condition === 'dirty') {
+                $isDirtyReturn = $transaction->return_condition === 'dirty'
+                    || str_starts_with((string) $transaction->notes, '[Dirty]');
+
+                if ($isDirtyReturn) {
                     $lockedItem->increment('dirty_quantity', $transaction->quantity);
                 } else {
                     $lockedItem->increment('stock_quantity', $transaction->quantity);

@@ -6,10 +6,12 @@ use App\Models\Department;
 use App\Models\InventoryTransaction;
 use App\Models\LaundryItem;
 use App\Models\Room;
-use App\Models\RoomType;
 use App\Models\User;
+use App\Services\HousekeepingLinenSetup;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class HousekeepingLinenManagementTest extends TestCase
@@ -196,5 +198,27 @@ class HousekeepingLinenManagementTest extends TestCase
         $duvet->refresh();
         $this->assertEquals(0, $duvet->dirty_quantity);
         $this->assertEquals($startingStock - 1, $duvet->stock_quantity);
+    }
+
+    public function test_housekeeping_page_auto_recovers_if_new_columns_and_items_are_missing(): void
+    {
+        // Simulate a live database that has not yet run the new migration
+        Schema::table('inventory_transactions', function (Blueprint $table) {
+            $table->dropForeign(['room_id']);
+            $table->dropColumn(['issue_date', 'room_id', 'return_condition']);
+        });
+        LaundryItem::query()->delete();
+        HousekeepingLinenSetup::resetCacheForTesting();
+
+        $response = $this->actingAs($this->housekeepingUser)->get(route('housekeeping.index'));
+
+        $response->assertOk();
+        $response->assertSee('Bed Sheet');
+        $response->assertSee('Pillow');
+        $response->assertSee('Bedspread');
+        $response->assertSee('Duvet');
+        $this->assertTrue(Schema::hasColumn('inventory_transactions', 'issue_date'));
+        $this->assertTrue(Schema::hasColumn('inventory_transactions', 'room_id'));
+        $this->assertTrue(Schema::hasColumn('inventory_transactions', 'return_condition'));
     }
 }
