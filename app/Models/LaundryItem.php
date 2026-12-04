@@ -28,6 +28,16 @@ class LaundryItem extends Model
         'is_active' => 'boolean',
     ];
 
+    public function getTotalStockAttribute(): int
+    {
+        return (int) $this->stock_quantity + (int) $this->dirty_quantity + (int) $this->in_housekeeping_quantity;
+    }
+
+    public function isLowStock(): bool
+    {
+        return (int) $this->stock_quantity <= (int) $this->min_stock_level;
+    }
+
     public function transactions()
     {
         return $this->hasMany(InventoryTransaction::class, 'laundry_item_id');

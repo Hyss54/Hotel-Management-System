@@ -8,31 +8,123 @@ use App\Models\Department;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 class InventorySynchronizationController extends Controller
 {
     /**
-     * Housekeeping sends dirty items to Laundry (creates pending request).
+     * Housekeeping picks clean laundered items needed for daily room cleaning,
+     * immediately deducting from available clean stock and tracking in housekeeping.
+     */
+    public function issueDaily(Request $request)
+    {
+        $request->validate([
+            'issue_date' => 'required|date',
+            'room_id' => 'nullable|exists:rooms,id',
+            'notes' => 'nullable|string|max:500',
+            'quantities' => 'required|array',
+            'quantities.*' => 'nullable|integer|min:0',
+        ]);
+
+        $selected = collect($request->input('quantities', []))
+            ->map(fn ($qty) => (int) $qty)
+            ->filter(fn ($qty) => $qty > 0);
+
+        if ($selected->isEmpty()) {
+            return redirect()->back()
+                ->withInput()
+                ->with('error', 'Please enter a quantity of at least 1 for the items needed.');
+        }
+
+        $housekeeping = Department::where('name', 'Housekeeping')->first();
+        $laundry = Department::where('name', 'Laundry')->first();
+
+        $summaryParts = [];
+
+        DB::transaction(function () use ($selected, $request, $housekeeping, $laundry, &$summaryParts) {
+            $items = LaundryItem::whereIn('id', $selected->keys())
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            foreach ($selected as $itemId => $qty) {
+                $item = $items->get($itemId);
+                if (!$item) {
+                    throw ValidationException::withMessages([
+                        "quantities.{$itemId}" => 'Selected linen item is unavailable or inactive.',
+                    ]);
+                }
+
+                if ($item->stock_quantity < $qty) {
+                    throw ValidationException::withMessages([
+                        "quantities.{$itemId}" => "Insufficient clean stock for {$item->name}. Available: {$item->stock_quantity} {$item->unit}, Requested: {$qty}.",
+                    ]);
+                }
+            }
+
+            foreach ($selected as $itemId => $qty) {
+                $item = $items->get($itemId);
+                $item->decrement('stock_quantity', $qty);
+                $item->increment('in_housekeeping_quantity', $qty);
+
+                InventoryTransaction::create([
+                    'laundry_item_id' => $item->id,
+                    'from_department_id' => $laundry?->id,
+                    'to_department_id' => $housekeeping?->id,
+                    'quantity' => $qty,
+                    'transaction_type' => 'daily_issue',
+                    'status' => 'completed',
+                    'issue_date' => $request->issue_date,
+                    'room_id' => $request->room_id ?: null,
+                    'notes' => $request->notes,
+                    'created_by' => Auth::id(),
+                ]);
+
+                $summaryParts[] = "{$qty} {$item->unit} {$item->name}";
+            }
+        });
+
+        return redirect()->back()->with(
+            'success',
+            'Linen issued for ' . $request->issue_date . ' (' . implode(', ', $summaryParts) . ') and deducted from available stock.'
+        );
+    }
+
+    /**
+     * Housekeeping sends dirty or unused items back to Laundry (creates pending request).
      */
     public function collectDirty(Request $request)
     {
         $request->validate([
             'laundry_item_id' => 'required|exists:laundry_items,id',
             'quantity' => 'required|integer|min:1',
-            'notes' => 'nullable|string',
+            'return_condition' => 'nullable|in:dirty,clean',
+            'room_id' => 'nullable|exists:rooms,id',
+            'notes' => 'nullable|string|max:500',
         ]);
 
         $item = LaundryItem::findOrFail($request->laundry_item_id);
+
+        if ($item->in_housekeeping_quantity < $request->quantity) {
+            return redirect()->back()->with(
+                'error',
+                "Cannot return {$request->quantity} {$item->unit} of {$item->name}. Only {$item->in_housekeeping_quantity} {$item->unit} currently in housekeeping."
+            );
+        }
+
         $housekeeping = Department::where('name', 'Housekeeping')->first();
         $laundry = Department::where('name', 'Laundry')->first();
 
         InventoryTransaction::create([
             'laundry_item_id' => $item->id,
-            'from_department_id' => $housekeeping->id,
-            'to_department_id' => $laundry->id,
+            'from_department_id' => $housekeeping?->id,
+            'to_department_id' => $laundry?->id,
             'quantity' => $request->quantity,
             'transaction_type' => 'dirty_collection',
             'status' => 'pending',
+            'room_id' => $request->room_id ?: null,
+            'return_condition' => $request->input('return_condition'),
             'notes' => $request->notes,
             'created_by' => Auth::id(),
         ]);
@@ -57,8 +149,8 @@ class InventorySynchronizationController extends Controller
 
         InventoryTransaction::create([
             'laundry_item_id' => $item->id,
-            'from_department_id' => $laundry->id,
-            'to_department_id' => $housekeeping->id,
+            'from_department_id' => $laundry?->id,
+            'to_department_id' => $housekeeping?->id,
             'quantity' => $request->quantity,
             'transaction_type' => 'clean_delivery',
             'status' => 'pending',
@@ -85,14 +177,25 @@ class InventorySynchronizationController extends Controller
                 return redirect()->back()->with('error', 'Insufficient available stock to approve this request.');
             }
             DB::transaction(function () use ($item, $transaction) {
-                $item->decrement('stock_quantity', $transaction->quantity);
-                $item->increment('in_housekeeping_quantity', $transaction->quantity);
+                $lockedItem = LaundryItem::whereKey($item->id)->lockForUpdate()->firstOrFail();
+                $lockedItem->decrement('stock_quantity', $transaction->quantity);
+                $lockedItem->increment('in_housekeeping_quantity', $transaction->quantity);
                 $transaction->update(['status' => 'approved']);
             });
         } elseif ($transaction->transaction_type === 'dirty_collection') {
+            if ($item->in_housekeeping_quantity < $transaction->quantity) {
+                return redirect()->back()->with('error', 'Insufficient items in housekeeping to approve this return.');
+            }
             DB::transaction(function () use ($item, $transaction) {
-                $item->decrement('in_housekeeping_quantity', $transaction->quantity);
-                $item->increment('stock_quantity', $transaction->quantity);
+                $lockedItem = LaundryItem::whereKey($item->id)->lockForUpdate()->firstOrFail();
+                $lockedItem->decrement('in_housekeeping_quantity', $transaction->quantity);
+
+                if ($transaction->return_condition === 'dirty') {
+                    $lockedItem->increment('dirty_quantity', $transaction->quantity);
+                } else {
+                    $lockedItem->increment('stock_quantity', $transaction->quantity);
+                }
+
                 $transaction->update(['status' => 'approved']);
             });
         }
@@ -145,8 +248,8 @@ class InventorySynchronizationController extends Controller
             // Record transaction
             InventoryTransaction::create([
                 'laundry_item_id' => $item->id,
-                'from_department_id' => $laundry->id,
-                'to_department_id' => $laundry->id, // Staying in Laundry
+                'from_department_id' => $laundry?->id,
+                'to_department_id' => $laundry?->id, // Staying in Laundry
                 'quantity' => $request->quantity,
                 'transaction_type' => 'wash_complete',
                 'status' => 'completed',
@@ -178,7 +281,7 @@ class InventorySynchronizationController extends Controller
             InventoryTransaction::create([
                 'laundry_item_id' => $item->id,
                 'from_department_id' => null,
-                'to_department_id' => $laundry->id,
+                'to_department_id' => $laundry?->id,
                 'quantity' => $request->quantity,
                 'transaction_type' => 'restock',
                 'status' => 'completed',

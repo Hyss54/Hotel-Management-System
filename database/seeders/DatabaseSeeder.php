@@ -57,6 +57,7 @@ class DatabaseSeeder extends Seeder
             'update-housekeeping-status',
             'manage-laundry-items',
             'view-laundry-items',
+            'process-laundry',
             'approve-item-modifications',
         ];
         foreach ($permissions as $perm) {
@@ -114,6 +115,8 @@ class DatabaseSeeder extends Seeder
             'view-department-reports',
             'view-customers',
             'view-laundry-items',
+            'manage-laundry-items',
+            'process-laundry',
         ]);
 
         $housekeepingRole = Role::firstOrCreate(['name' => 'housekeeping', 'guard_name' => 'web']);
@@ -222,5 +225,8 @@ class DatabaseSeeder extends Seeder
         foreach ($foodMenuItems as $item) {
             FoodItem::firstOrCreate(['name' => $item['name']], $item);
         }
+
+        // 8. Standard Linen & Guest Room Laundry Items
+        $this->call(LaundryItemSeeder::class);
     }
 }

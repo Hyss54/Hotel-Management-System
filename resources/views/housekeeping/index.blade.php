@@ -88,7 +88,7 @@
                                             <i class="fas fa-trash"></i>
                                         </button>
                                     </form>
-                                    @endcan>
+                                    @endcan
                                 </td>
                             </tr>
                         @empty
@@ -106,110 +106,271 @@
     </div>
 
     <div class="card">
-        <div class="card-header">
-            <h5 class="mb-0">Linen & Laundry Management</h5>
+        <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <div>
+                <h5 class="mb-0 fw-bold"><i class="fas fa-boxes me-2 text-primary"></i> Linen &amp; Laundry Management</h5>
+                <small class="text-muted">Pick clean laundered items needed for daily room cleaning — quantities picked are automatically deducted from available stock.</small>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ route('inventory-sync.request-report') }}" class="btn btn-sm btn-outline-info">
+                    <i class="fas fa-file-alt me-1"></i> Linen Report
+                </a>
+                @can('view-laundry-items')
+                    <a href="{{ route('laundry-items.index') }}" class="btn btn-sm btn-outline-secondary">
+                        <i class="fas fa-tshirt me-1"></i> Laundry Store
+                    </a>
+                @endcan
+            </div>
         </div>
         <div class="card-body">
-            <div class="row">
-                <div class="col-md-6 border-end">
-                    <h6 class="mb-3 text-muted uppercase small fw-bold">Current Inventory (In Housekeeping)</h6>
-                    <div class="table-responsive">
-                        <table class="table table-sm">
-                            <thead>
-                                <tr>
-                                    <th>Item</th>
-                                    <th>In Use</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($laundryItems as $item)
-                                <tr>
-                                    <td>{{ $item->name }}</td>
-                                    <td>
-                                        <span class="badge bg-info">{{ $item->in_housekeeping_quantity }}</span>
-                                    </td>
-                                    <td>
-                                        <div class="btn-group">
-                                            <button type="button" class="btn btn-xs btn-outline-warning" data-bs-toggle="modal" data-bs-target="#sendDirtyModal{{ $item->id }}" title="Return to Laundry">
-                                                <i class="fas fa-tshirt"></i> Return
-                                            </button>
-                                            <button type="button" class="btn btn-xs btn-outline-success" data-bs-toggle="modal" data-bs-target="#requestCleanModal{{ $item->id }}" title="Request">
-                                                <i class="fas fa-truck-loading"></i> Request
-                                            </button>
-                                        </div>
-
-                                        {{-- Send Dirty Modal --}}
-                                        <div class="modal fade" id="sendDirtyModal{{ $item->id }}" tabindex="-1" aria-hidden="true">
-                                            <div class="modal-dialog modal-sm">
-                                                <div class="modal-content">
-                                                    <form action="{{ route('inventory-sync.collect-dirty') }}" method="POST">
-                                                        @csrf
-                                                        <input type="hidden" name="laundry_item_id" value="{{ $item->id }}">
-                                                        <div class="modal-header text-dark">
-                                                            <h6 class="modal-title">Return: {{ $item->name }}</h6>
-                                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                                        </div>
-                                                        <div class="modal-body text-dark">
-                                                            <div class="mb-3 text-start">
-                                                                <label class="form-label small">Quantity to Send</label>
-                                                                <input type="number" name="quantity" class="form-control form-control-sm" value="{{ min(1, $item->in_housekeeping_quantity) }}" max="{{ $item->in_housekeeping_quantity }}" min="1" required>
-                                                                <div class="form-text x-small">Available in Housekeeping: {{ $item->in_housekeeping_quantity }}</div>
-                                                            </div>
-                                                        </div>
-                                                        <div class="modal-footer">
-                                                            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                                                            <button type="submit" class="btn btn-sm btn-warning">Send to Laundry</button>
-                                                        </div>
-                                                    </form>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        {{-- Request Clean Modal --}}
-                                        <div class="modal fade" id="requestCleanModal{{ $item->id }}" tabindex="-1" aria-hidden="true">
-                                            <div class="modal-dialog modal-sm">
-                                                <div class="modal-content">
-                                                    <form action="{{ route('inventory-sync.request-clean') }}" method="POST">
-                                                        @csrf
-                                                        <input type="hidden" name="laundry_item_id" value="{{ $item->id }}">
-                                                        <div class="modal-header text-dark">
-                                                            <h6 class="modal-title">Request: {{ $item->name }}</h6>
-                                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                                        </div>
-                                                        <div class="modal-body text-dark">
-                                                            <div class="mb-3 text-start">
-                                                                <label class="form-label small">Quantity Requested</label>
-                                                                <input type="number" name="quantity" class="form-control form-control-sm" value="1" min="1" required>
-                                                                <div class="form-text x-small">Available in Laundry: {{ $item->stock_quantity }}</div>
-                                                            </div>
-                                                            <div class="mb-3 text-start">
-                                                                <label class="form-label small">Notes (optional)</label>
-                                                                <input type="text" name="notes" class="form-control form-control-sm" placeholder="e.g. Urgent for Room 305">
-                                                            </div>
-                                                        </div>
-                                                        <div class="modal-footer">
-                                                            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                                                            <button type="submit" class="btn btn-sm btn-success">Submit Request</button>
-                                                        </div>
-                                                    </form>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
+            {{-- Summary Strip --}}
+            <div class="row g-2 mb-4">
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-3 bg-light text-center h-100">
+                        <div class="text-uppercase text-muted small fw-bold">Available Clean Stock</div>
+                        <div class="fs-4 fw-bold text-success">{{ $linenSummary['available'] ?? 0 }}</div>
+                        <div class="small text-muted">Ready after laundering</div>
                     </div>
                 </div>
-                <div class="col-md-6">
-                    <h6 class="mb-3 text-muted uppercase small fw-bold">My Requests</h6>
-                    @if(isset($pendingRequests) && $pendingRequests->count() > 0)
-                        <div class="table-responsive">
-                            <table class="table table-sm">
-                                <thead>
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-3 bg-light text-center h-100">
+                        <div class="text-uppercase text-muted small fw-bold">In Use (Housekeeping)</div>
+                        <div class="fs-4 fw-bold text-info">{{ $linenSummary['in_use'] ?? 0 }}</div>
+                        <div class="small text-muted">Currently in rooms / shift</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-3 bg-light text-center h-100">
+                        <div class="text-uppercase text-muted small fw-bold">In Laundry (Dirty)</div>
+                        <div class="fs-4 fw-bold text-warning">{{ $linenSummary['dirty'] ?? 0 }}</div>
+                        <div class="small text-muted">Awaiting washing</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-3 bg-light text-center h-100">
+                        <div class="text-uppercase text-muted small fw-bold">Picked Today</div>
+                        <div class="fs-4 fw-bold text-primary">{{ $linenSummary['picked_today'] ?? 0 }}</div>
+                        <div class="small text-muted">{{ today()->format('M d, Y') }}</div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Daily Linen Pickup Form --}}
+            <form action="{{ route('inventory-sync.issue-daily') }}" method="POST" id="dailyLinenForm">
+                @csrf
+                <div class="row g-2 align-items-end mb-3 p-3 rounded bg-light border">
+                    <div class="col-12 col-sm-6 col-md-3">
+                        <label for="issue_date" class="form-label small fw-semibold mb-1">Date Needed *</label>
+                        <input type="date" id="issue_date" name="issue_date" class="form-control form-control-sm"
+                            value="{{ old('issue_date', today()->format('Y-m-d')) }}" required>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-4">
+                        <label for="issue_room_id" class="form-label small fw-semibold mb-1">Room / Assignment (Optional)</label>
+                        <select id="issue_room_id" name="room_id" class="form-select form-select-sm">
+                            <option value="">General Daily Cleaning (All Rooms)</option>
+                            @foreach($rooms as $room)
+                                <option value="{{ $room->id }}" {{ old('room_id') == $room->id ? 'selected' : '' }}>
+                                    Room {{ $room->room_number }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-5">
+                        <label for="issue_notes" class="form-label small fw-semibold mb-1">Notes (Optional)</label>
+                        <input type="text" id="issue_notes" name="notes" class="form-control form-control-sm"
+                            value="{{ old('notes') }}" placeholder="e.g. Morning cleaning shift, Floor 2 refresh">
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Linen / Guest Item</th>
+                                <th class="text-center">Total Stock</th>
+                                <th class="text-center">Available (Clean)</th>
+                                <th class="text-center">In Use</th>
+                                <th class="text-center">Dirty (Laundry)</th>
+                                <th style="width: 170px;">Pick Qty for Day</th>
+                                <th class="text-end">Return to Laundry</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($laundryItems as $item)
+                                <tr class="{{ $item->isLowStock() ? 'table-warning' : '' }}">
+                                    <td>
+                                        <strong>{{ $item->name }}</strong>
+                                        @if($item->description)
+                                            <div class="small text-muted">{{ $item->description }}</div>
+                                        @endif
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-secondary">{{ $item->total_stock }} {{ $item->unit }}</span>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge {{ $item->stock_quantity <= 0 ? 'bg-danger' : ($item->isLowStock() ? 'bg-warning text-dark' : 'bg-success') }}">
+                                            {{ $item->stock_quantity }} {{ $item->unit }}
+                                        </span>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-info">{{ $item->in_housekeeping_quantity }} {{ $item->unit }}</span>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge {{ $item->dirty_quantity > 0 ? 'bg-warning text-dark' : 'bg-light text-dark border' }}">
+                                            {{ $item->dirty_quantity }} {{ $item->unit }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="input-group input-group-sm">
+                                            <input type="number"
+                                                name="quantities[{{ $item->id }}]"
+                                                class="form-control form-control-sm text-center daily-qty-input"
+                                                value="{{ old('quantities.' . $item->id, 0) }}"
+                                                min="0"
+                                                max="{{ $item->stock_quantity }}"
+                                                aria-label="Quantity of {{ $item->name }} to pick for day"
+                                                {{ $item->stock_quantity <= 0 ? 'disabled' : '' }}>
+                                            <span class="input-group-text">{{ $item->unit }}</span>
+                                        </div>
+                                        @if($item->stock_quantity <= 0)
+                                            <div class="text-danger small mt-1" style="font-size: 0.72rem;">Out of clean stock</div>
+                                        @endif
+                                    </td>
+                                    <td class="text-end">
+                                        <button type="button"
+                                            class="btn btn-sm btn-outline-warning"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#sendDirtyModal{{ $item->id }}"
+                                            {{ $item->in_housekeeping_quantity <= 0 ? 'disabled' : '' }}
+                                            title="Return used/dirty or unused items to Laundry">
+                                            <i class="fas fa-undo-alt me-1"></i> Return
+                                        </button>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="7" class="text-center py-4 text-muted">
+                                        No active linen items found. Add items in Laundry Inventory to get started.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+                @if($laundryItems->isNotEmpty())
+                    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mt-3 pt-3 border-top">
+                        <div class="small text-muted">
+                            Total pieces selected for pickup: <strong id="dailySelectedTotal" class="text-dark">0</strong>
+                        </div>
+                        <button type="submit" class="btn btn-success btn-sm px-3 fw-semibold">
+                            <i class="fas fa-check-circle me-1"></i> Pick Selected Items &amp; Deduct Stock
+                        </button>
+                    </div>
+                @endif
+            </form>
+
+            {{-- Return Modals (placed outside Daily Pickup form to prevent nested forms) --}}
+            @foreach($laundryItems as $item)
+                <div class="modal fade" id="sendDirtyModal{{ $item->id }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-sm">
+                        <div class="modal-content">
+                            <form action="{{ route('inventory-sync.collect-dirty') }}" method="POST">
+                                @csrf
+                                <input type="hidden" name="laundry_item_id" value="{{ $item->id }}">
+                                <div class="modal-header text-dark">
+                                    <h6 class="modal-title">Return: {{ $item->name }}</h6>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body text-dark text-start">
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Quantity to Return</label>
+                                        <input type="number" name="quantity" class="form-control form-control-sm"
+                                            value="{{ min(1, $item->in_housekeeping_quantity) }}"
+                                            max="{{ $item->in_housekeeping_quantity }}"
+                                            min="1" required>
+                                        <div class="form-text small">Available in Housekeeping: {{ $item->in_housekeeping_quantity }} {{ $item->unit }}</div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Condition</label>
+                                        <select name="return_condition" class="form-select form-select-sm" required>
+                                            <option value="dirty" selected>Dirty / Used — Needs Laundering</option>
+                                            <option value="clean">Unused Clean — Return to Stock</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Room (Optional)</label>
+                                        <select name="room_id" class="form-select form-select-sm">
+                                            <option value="">General / Multiple Rooms</option>
+                                            @foreach($rooms as $room)
+                                                <option value="{{ $room->id }}">Room {{ $room->room_number }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="mb-0">
+                                        <label class="form-label small fw-semibold">Notes (Optional)</label>
+                                        <input type="text" name="notes" class="form-control form-control-sm" placeholder="e.g. Stripped after checkout">
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-sm btn-warning" {{ $item->in_housekeeping_quantity <= 0 ? 'disabled' : '' }}>
+                                        Send to Laundry
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+
+            {{-- Today's Pickups & Recent Activity --}}
+            <div class="row g-3 mt-3 pt-3 border-top">
+                <div class="col-lg-6">
+                    <h6 class="mb-2 text-muted text-uppercase small fw-bold">Picked Today ({{ today()->format('M d, Y') }})</h6>
+                    @if(isset($todayIssuedTransactions) && $todayIssuedTransactions->count() > 0)
+                        <div class="table-responsive border rounded">
+                            <table class="table table-sm mb-0">
+                                <thead class="table-light">
                                     <tr>
+                                        <th>Item</th>
+                                        <th>Qty</th>
+                                        <th>Room / Notes</th>
+                                        <th>Picked By</th>
+                                        <th>Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($todayIssuedTransactions as $txn)
+                                        <tr>
+                                            <td><strong>{{ $txn->item->name ?? 'N/A' }}</strong></td>
+                                            <td><span class="badge bg-primary">{{ $txn->quantity }} {{ $txn->item->unit ?? 'pcs' }}</span></td>
+                                            <td class="small">
+                                                {{ $txn->room ? 'Room ' . $txn->room->room_number : 'General' }}
+                                                @if($txn->notes)
+                                                    <span class="text-muted">• {{ Str::limit($txn->notes, 30) }}</span>
+                                                @endif
+                                            </td>
+                                            <td class="small">{{ $txn->creator->name ?? 'Staff' }}</td>
+                                            <td class="small text-muted">{{ $txn->created_at->format('H:i') }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @else
+                        <p class="text-muted small mb-0">No linen items picked yet today.</p>
+                    @endif
+                </div>
+
+                <div class="col-lg-6">
+                    <h6 class="mb-2 text-muted text-uppercase small fw-bold">Recent Linen &amp; Laundry Activity</h6>
+                    @if(isset($pendingRequests) && $pendingRequests->count() > 0)
+                        <div class="table-responsive border rounded">
+                            <table class="table table-sm mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Type</th>
                                         <th>Item</th>
                                         <th>Qty</th>
                                         <th>Status</th>
@@ -218,29 +379,75 @@
                                 </thead>
                                 <tbody>
                                     @foreach($pendingRequests as $req)
-                                    <tr>
-                                        <td>{{ $req->item->name ?? 'N/A' }}</td>
-                                        <td>{{ $req->quantity }}</td>
-                                        <td>
-                                            @if($req->status === 'pending')
-                                                <span class="badge bg-warning text-dark">Pending</span>
-                                            @elseif($req->status === 'approved')
-                                                <span class="badge bg-success">Approved</span>
-                                            @elseif($req->status === 'denied')
-                                                <span class="badge bg-danger">Denied</span>
-                                            @endif
-                                        </td>
-                                        <td class="small">{{ $req->created_at->format('M d, H:i') }}</td>
-                                    </tr>
+                                        @php
+                                            $typeLabel = match($req->transaction_type) {
+                                                'daily_issue' => 'Daily Pick',
+                                                'clean_delivery' => 'Request',
+                                                'dirty_collection' => $req->return_condition === 'dirty' ? 'Dirty Return' : 'Return',
+                                                'wash_complete' => 'Washed',
+                                                'restock' => 'Restock',
+                                                default => ucfirst(str_replace('_', ' ', $req->transaction_type)),
+                                            };
+                                            $typeColor = match($req->transaction_type) {
+                                                'daily_issue' => 'primary',
+                                                'clean_delivery' => 'success',
+                                                'dirty_collection' => 'warning text-dark',
+                                                'wash_complete' => 'info',
+                                                'restock' => 'secondary',
+                                                default => 'secondary',
+                                            };
+                                        @endphp
+                                        <tr>
+                                            <td><span class="badge bg-{{ $typeColor }}">{{ $typeLabel }}</span></td>
+                                            <td>{{ $req->item->name ?? 'N/A' }}</td>
+                                            <td>{{ $req->quantity }}</td>
+                                            <td>
+                                                @if($req->status === 'pending')
+                                                    <span class="badge bg-warning text-dark">Pending</span>
+                                                @elseif(in_array($req->status, ['approved', 'completed']))
+                                                    <span class="badge bg-success">{{ ucfirst($req->status) }}</span>
+                                                @elseif($req->status === 'denied')
+                                                    <span class="badge bg-danger">Denied</span>
+                                                @endif
+                                            </td>
+                                            <td class="small">{{ $req->created_at->format('M d, H:i') }}</td>
+                                        </tr>
                                     @endforeach
                                 </tbody>
                             </table>
                         </div>
                     @else
-                        <p class="text-muted small">No recent requests.</p>
+                        <p class="text-muted small mb-0">No recent linen activity.</p>
                     @endif
                 </div>
             </div>
         </div>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const inputs = document.querySelectorAll('.daily-qty-input');
+        const totalEl = document.getElementById('dailySelectedTotal');
+
+        function updateSelectedTotal() {
+            if (!totalEl) return;
+            let sum = 0;
+            inputs.forEach(function (input) {
+                const val = parseInt(input.value, 10);
+                if (!isNaN(val) && val > 0) {
+                    sum += val;
+                }
+            });
+            totalEl.textContent = sum;
+        }
+
+        inputs.forEach(function (input) {
+            input.addEventListener('input', updateSelectedTotal);
+        });
+
+        updateSelectedTotal();
+    });
+</script>
+@endpush

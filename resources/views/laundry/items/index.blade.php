@@ -39,8 +39,9 @@
                         <th>Item Name</th>
                         <th>Description</th>
                         <th>Available Stock</th>
-                        <th>Return Stock</th>
+                        <th>Dirty / To Wash</th>
                         <th>In Housekeeping</th>
+                        <th>Total Stock</th>
                         <th>Unit</th>
                         <th>Min. Level</th>
                         <th>Status</th>
@@ -65,6 +66,11 @@
                             <td>
                                 <span class="badge bg-info">
                                     {{ $item->in_housekeeping_quantity }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge bg-secondary">
+                                    {{ $item->total_stock }}
                                 </span>
                             </td>
                             <td>{{ $item->unit }}</td>
@@ -163,7 +169,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center py-4">No inventory items found.</td>
+                            <td colspan="10" class="text-center py-4">No inventory items found.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -200,9 +206,11 @@
                     <tr>
                         <td>
                             @if($req->transaction_type === 'clean_delivery')
-                                <span class="badge bg-success">Request</span>
+                                <span class="badge bg-success">Clean Request</span>
+                            @elseif($req->return_condition === 'dirty')
+                                <span class="badge bg-warning text-dark">Dirty Return (To Wash)</span>
                             @else
-                                <span class="badge bg-warning text-dark">Return</span>
+                                <span class="badge bg-info">Clean Return</span>
                             @endif
                         </td>
                         <td><strong>{{ $req->item->name ?? 'N/A' }}</strong></td>

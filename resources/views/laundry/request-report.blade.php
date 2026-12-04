@@ -63,6 +63,7 @@
                 <label class="form-label small mb-0">Type</label>
                 <select name="type" class="form-select form-select-sm">
                     <option value="">All Types</option>
+                    <option value="daily_issue" {{ request('type') == 'daily_issue' ? 'selected' : '' }}>Daily Issue</option>
                     <option value="clean_delivery" {{ request('type') == 'clean_delivery' ? 'selected' : '' }}>Request</option>
                     <option value="dirty_collection" {{ request('type') == 'dirty_collection' ? 'selected' : '' }}>Return</option>
                     <option value="wash_complete" {{ request('type') == 'wash_complete' ? 'selected' : '' }}>Wash Complete</option>
@@ -152,17 +153,19 @@
                             <td>
                                 @php
                                     $typeLabel = match($txn->transaction_type) {
+                                        'daily_issue' => 'Daily Issue',
                                         'clean_delivery' => 'Request',
-                                        'dirty_collection' => 'Return',
+                                        'dirty_collection' => $txn->return_condition === 'dirty' ? 'Dirty Return' : 'Return',
                                         'wash_complete' => 'Wash Complete',
                                         'restock' => 'Restock',
                                         default => ucfirst(str_replace('_', ' ', $txn->transaction_type))
                                     };
                                     $typeBadge = match($txn->transaction_type) {
+                                        'daily_issue' => 'primary',
                                         'clean_delivery' => 'success',
                                         'dirty_collection' => 'warning',
                                         'wash_complete' => 'info',
-                                        'restock' => 'primary',
+                                        'restock' => 'secondary',
                                         default => 'secondary'
                                     };
                                 @endphp

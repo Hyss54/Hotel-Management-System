@@ -26,15 +26,40 @@ class HousekeepingTaskController extends Controller
         }
 
         $tasks = $query->paginate(20)->withQueryString();
-        $rooms = Room::all();
-        $laundryItems = LaundryItem::where('is_active', true)->get();
-        $pendingRequests = InventoryTransaction::with('item')
-            ->where('transaction_type', 'clean_delivery')
+        $rooms = Room::orderBy('room_number')->get();
+        $laundryItems = LaundryItem::where('is_active', true)->orderBy('name')->get();
+        $pendingRequests = InventoryTransaction::with(['item', 'creator', 'room'])
             ->latest()
-            ->take(20)
+            ->take(25)
             ->get();
 
-        return view('housekeeping.index', compact('tasks', 'rooms', 'laundryItems', 'pendingRequests'));
+        $todayIssuedTransactions = InventoryTransaction::with(['item', 'creator', 'room'])
+            ->where('transaction_type', 'daily_issue')
+            ->where(function ($q) {
+                $q->whereDate('issue_date', today())
+                  ->orWhere(function ($q2) {
+                      $q2->whereNull('issue_date')->whereDate('created_at', today());
+                  });
+            })
+            ->latest()
+            ->get();
+
+        $linenSummary = [
+            'available' => (int) $laundryItems->sum('stock_quantity'),
+            'in_use' => (int) $laundryItems->sum('in_housekeeping_quantity'),
+            'dirty' => (int) $laundryItems->sum('dirty_quantity'),
+            'total' => (int) $laundryItems->sum->total_stock,
+            'picked_today' => (int) $todayIssuedTransactions->sum('quantity'),
+        ];
+
+        return view('housekeeping.index', compact(
+            'tasks',
+            'rooms',
+            'laundryItems',
+            'pendingRequests',
+            'todayIssuedTransactions',
+            'linenSummary'
+        ));
     }
 
     public function create()

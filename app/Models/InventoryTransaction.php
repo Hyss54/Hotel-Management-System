@@ -14,13 +14,26 @@ class InventoryTransaction extends Model
         'quantity',
         'transaction_type',
         'status',
+        'issue_date',
+        'room_id',
+        'return_condition',
         'notes',
         'created_by'
+    ];
+
+    protected $casts = [
+        'quantity' => 'integer',
+        'issue_date' => 'date',
     ];
 
     public function item(): BelongsTo
     {
         return $this->belongsTo(LaundryItem::class, 'laundry_item_id');
+    }
+
+    public function room(): BelongsTo
+    {
+        return $this->belongsTo(Room::class);
     }
 
     public function fromDepartment(): BelongsTo
