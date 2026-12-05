@@ -37,10 +37,22 @@
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Assign Role *</label>
+                        <label class="form-label">Access Role Profile *</label>
                         <select name="role" class="form-select" required>
                             @foreach($roles as $role)
-                                <option value="{{ $role->name }}" {{ old('role', $user->roles->first()?->name) == $role->name ? 'selected' : '' }}>{{ str_replace('_', ' ', ucfirst($role->name)) }}</option>
+                                @php
+                                    $roleLabel = match($role->name) {
+                                        'admin' => 'Admin (Full System Control)',
+                                        'front_desk' => 'Front Desk Staff (Bookings, Guests & Billing)',
+                                        'kitchen' => 'Kitchen Staff (Food Orders & Menu)',
+                                        'laundry' => 'Laundry Staff (Orders & Linen Inventory)',
+                                        'housekeeping' => 'Housekeeping Staff (Rooms & Daily Linen)',
+                                        'management' => 'Management (Reports, Oversight & Audit)',
+                                        'bar' => 'Bar Staff (Drink Orders & Bar Stock)',
+                                        default => str_replace('_', ' ', ucfirst($role->name)),
+                                    };
+                                @endphp
+                                <option value="{{ $role->name }}" {{ old('role', $user->roles->first()?->name) == $role->name ? 'selected' : '' }}>{{ $roleLabel }}</option>
                             @endforeach
                         </select>
                     </div>

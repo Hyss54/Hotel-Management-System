@@ -109,12 +109,14 @@ class PrivilegeCatalog
                 ],
             ],
             'billing' => [
-                'label' => 'Billing & Payments',
-                'description' => 'Guest bills, invoices, and payment collection',
+                'label' => 'Billing, Payments & Shifts',
+                'description' => 'Guest bills, invoices, payment collection, and cashier drawers',
                 'permissions' => [
                     'view-bills' => ['label' => 'View Bills & Invoices', 'action' => 'view'],
-                    'generate-bills' => ['label' => 'Generate Bills', 'action' => 'create'],
+                    'generate-bills' => ['label' => 'Generate & Issue Bills', 'action' => 'create'],
                     'manage-payments' => ['label' => 'Record & Manage Payments', 'action' => 'manage'],
+                    'view-shifts' => ['label' => 'View Cashier Shifts & Drawers', 'action' => 'view'],
+                    'manage-shifts' => ['label' => 'Open & Close Cashier Shifts', 'action' => 'manage'],
                 ],
             ],
             'reports' => [
@@ -125,6 +127,7 @@ class PrivilegeCatalog
                     'view-reports' => ['label' => 'View Financial & Guest Reports', 'action' => 'view'],
                     'view-department-reports' => ['label' => 'View Department Reports', 'action' => 'view'],
                     'view-audit-logs' => ['label' => 'View Audit Logs', 'action' => 'view'],
+                    'delete-audit-logs' => ['label' => 'Clear Audit Logs', 'action' => 'delete'],
                 ],
             ],
             'administration' => [
@@ -185,6 +188,8 @@ class PrivilegeCatalog
                 'generate-bills',
                 'view-bills',
                 'manage-payments',
+                'view-shifts',
+                'manage-shifts',
                 'view-reports',
                 'view-kitchen-orders',
                 'view-food-menu',
@@ -253,6 +258,7 @@ class PrivilegeCatalog
                 'edit-food-menu',
                 'delete-food-menu',
                 'view-laundry-orders',
+                'view-shifts',
                 'view-audit-logs',
                 'view-incidents',
                 'view-housekeeping-tasks',

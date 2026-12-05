@@ -14,6 +14,7 @@ class ShiftController extends Controller
      */
     public function index(Request $request)
     {
+        $this->authorizeAction('view-shifts', 'view-bills', 'admin|management|front_desk');
         $query = Shift::with(['user.department', 'payments'])->latest('opened_at');
 
         if ($request->filled('status')) {
@@ -39,6 +40,7 @@ class ShiftController extends Controller
      */
     public function create()
     {
+        $this->authorizeAction('manage-shifts', 'view-bills', 'admin|management|front_desk');
         $activeShift = auth()->user()->activeShift();
         if ($activeShift) {
             return redirect()->route('shifts.current')->with('info', 'You already have an active shift in progress.');
@@ -55,6 +57,7 @@ class ShiftController extends Controller
      */
     public function store(Request $request)
     {
+        $this->authorizeAction('manage-shifts', 'view-bills', 'admin|management|front_desk');
         $request->validate([
             'shift_name' => 'required|string|max:100',
             'opening_float' => 'required|numeric|min:0',
@@ -81,6 +84,7 @@ class ShiftController extends Controller
      */
     public function current()
     {
+        $this->authorizeAction('manage-shifts', 'view-bills', 'admin|management|front_desk');
         $shift = auth()->user()->activeShift();
         if (!$shift) {
             return redirect()->route('shifts.create')->with('info', 'You do not have an active shift. Please open a shift to begin cashiering.');
@@ -104,6 +108,7 @@ class ShiftController extends Controller
      */
     public function close(Request $request, Shift $shift)
     {
+        $this->authorizeAction('manage-shifts', 'view-bills', 'admin|management|front_desk');
         if ($shift->status !== 'open') {
             return back()->with('error', 'This shift is already closed.');
         }
@@ -141,6 +146,7 @@ class ShiftController extends Controller
      */
     public function show(Shift $shift)
     {
+        $this->authorizeAction('view-shifts', 'view-bills', 'admin|management|front_desk');
         $shift->load(['user.department', 'payments.bill.customer', 'payments.bill.booking.room']);
         $breakdown = $shift->payment_breakdown;
 
@@ -153,6 +159,7 @@ class ShiftController extends Controller
      */
     public function print(Shift $shift)
     {
+        $this->authorizeAction('view-shifts', 'view-bills', 'admin|management|front_desk');
         // Authorise: only owner, admin, or management may print
         if (
             $shift->user_id !== auth()->id()

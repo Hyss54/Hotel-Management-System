@@ -15,6 +15,7 @@ class BillController extends Controller
 {
     public function index(Request $request, PendingOrderService $pendingOrderService)
     {
+        $this->authorizeAction('view-bills', null, 'admin|management|front_desk');
         $query = Bill::with(['customer', 'booking.room'])->latest();
         if ($request->status)
             $query->where('status', $request->status);
@@ -29,6 +30,7 @@ class BillController extends Controller
 
     public function show(Bill $bill, PendingOrderService $pendingOrderService)
     {
+        $this->authorizeAction('view-bills', null, 'admin|management|front_desk');
         if ($bill->booking_id && $bill->status !== 'cancelled') {
             $bill->syncChargesFromBooking();
             $bill->refresh();
@@ -49,6 +51,7 @@ class BillController extends Controller
 
     public function create(Request $request)
     {
+        $this->authorizeAction('generate-bills', 'view-bills', 'admin|management|front_desk');
         $bookings = Booking::where('status', 'checked_out')->whereDoesntHave('bill')->with('customer')->get();
         $customers = Customer::where('is_active', true)->get();
         return view('bills.create', compact('bookings', 'customers'));
@@ -56,6 +59,7 @@ class BillController extends Controller
 
     public function store(Request $request)
     {
+        $this->authorizeAction('generate-bills', 'view-bills', 'admin|management|front_desk');
         $request->validate([
             'customer_id' => 'required|exists:customers,id',
             'room_charge' => 'nullable|numeric|min:0',
@@ -107,6 +111,7 @@ class BillController extends Controller
 
     public function recordPayment(Request $request, Bill $bill)
     {
+        $this->authorizeAction('manage-payments', 'view-bills', 'admin|management|front_desk');
         $request->validate([
             'amount' => 'required|numeric|min:0.01',
             'method' => 'required|in:cash,mobile_money,card,bank_transfer',
@@ -143,6 +148,7 @@ class BillController extends Controller
 
     public function invoice(Bill $bill)
     {
+        $this->authorizeAction('view-bills', null, 'admin|management|front_desk');
         if ($bill->booking_id && $bill->status !== 'cancelled') {
             $bill->syncChargesFromBooking();
             $bill->refresh();

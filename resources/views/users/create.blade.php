@@ -27,10 +27,10 @@
 
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Department *</label>
-                        <select name="department_id" class="form-select" required>
+                        <select name="department_id" id="departmentSelect" class="form-select" required>
                             <option value="">Select Department...</option>
                             @foreach($departments as $dept)
-                                <option value="{{ $dept->id }}" {{ old('department_id') == $dept->id ? 'selected' : '' }}>
+                                <option value="{{ $dept->id }}" data-slug="{{ str_replace(' ', '_', strtolower($dept->name)) }}" {{ old('department_id') == $dept->id ? 'selected' : '' }}>
                                     {{ $dept->name }}
                                 </option>
                             @endforeach
@@ -38,15 +38,28 @@
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Assign Role *</label>
-                        <select name="role" class="form-select" required>
-                            <option value="">Select Role...</option>
+                        <label class="form-label">Access Role Profile *</label>
+                        <select name="role" id="roleSelect" class="form-select" required>
+                            <option value="">Select Role Profile...</option>
                             @foreach($roles as $role)
+                                @php
+                                    $roleLabel = match($role->name) {
+                                        'admin' => 'Admin (Full System Control)',
+                                        'front_desk' => 'Front Desk Staff (Bookings, Guests & Billing)',
+                                        'kitchen' => 'Kitchen Staff (Food Orders & Menu)',
+                                        'laundry' => 'Laundry Staff (Orders & Linen Inventory)',
+                                        'housekeeping' => 'Housekeeping Staff (Rooms & Daily Linen)',
+                                        'management' => 'Management (Reports, Oversight & Audit)',
+                                        'bar' => 'Bar Staff (Drink Orders & Bar Stock)',
+                                        default => str_replace('_', ' ', ucfirst($role->name)),
+                                    };
+                                @endphp
                                 <option value="{{ $role->name }}" {{ old('role') == $role->name ? 'selected' : '' }}>
-                                    {{ str_replace('_', ' ', ucfirst($role->name)) }}
+                                    {{ $roleLabel }}
                                 </option>
                             @endforeach
                         </select>
+                        <small class="text-muted">Selecting a department &amp; role pre-fills default privileges below — customize Edit/Delete freely.</small>
                     </div>
 
                     <div class="col-md-6 mb-3"></div> <!-- Spacer -->

@@ -488,23 +488,27 @@
                     </li>
                 @endcan
 
-                @can('update-room-status')
+                @if(auth()->user()->can('update-room-status') || auth()->user()->can('view-housekeeping-tasks'))
                     <li class="{{ request()->routeIs('housekeeping.*') ? 'active' : '' }}">
                         <a href="{{ route('housekeeping.index') }}"><i class="fas fa-broom"></i> Housekeeping</a>
                     </li>
-                @endcan
+                @endif
 
-                @can('view-bills')
+                @if(auth()->user()->can('view-bills') || auth()->user()->can('view-shifts') || auth()->user()->can('manage-shifts'))
                     <li class="px-3 pt-3 pb-1 text-uppercase text-white opacity-75"
                         style="font-size: 0.72rem; letter-spacing: 0.08em; font-weight: 700;">
                         Finance</li>
-                    <li class="{{ request()->routeIs('bills.*') ? 'active' : '' }}">
-                        <a href="{{ route('bills.index') }}"><i class="fas fa-file-invoice-dollar"></i> Bills & Payments</a>
-                    </li>
-                    <li class="{{ request()->routeIs('shifts.*') ? 'active' : '' }}">
-                        <a href="{{ route('shifts.index') }}"><i class="fas fa-cash-register"></i> Shifts & Drawers</a>
-                    </li>
-                @endcan
+                    @can('view-bills')
+                        <li class="{{ request()->routeIs('bills.*') ? 'active' : '' }}">
+                            <a href="{{ route('bills.index') }}"><i class="fas fa-file-invoice-dollar"></i> Bills & Payments</a>
+                        </li>
+                    @endcan
+                    @if(auth()->user()->can('view-shifts') || auth()->user()->can('manage-shifts') || auth()->user()->can('view-bills'))
+                        <li class="{{ request()->routeIs('shifts.*') ? 'active' : '' }}">
+                            <a href="{{ route('shifts.index') }}"><i class="fas fa-cash-register"></i> Shifts & Drawers</a>
+                        </li>
+                    @endif
+                @endif
 
                 @can('view-reports')
                     @if(auth()->user()->hasRole('admin') || auth()->user()->hasRole('management'))

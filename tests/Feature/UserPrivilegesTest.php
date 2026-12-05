@@ -40,6 +40,11 @@ class UserPrivilegesTest extends TestCase
         $response->assertSee('Delete Laundry &amp; Linen Items', false);
         $response->assertSee('Edit Staff Users &amp; Privileges', false);
         $response->assertSee('Delete Staff Users');
+        $response->assertSee('Clear Audit Logs');
+        $response->assertSee('View Cashier Shifts &amp; Drawers', false);
+        $response->assertSee('Open &amp; Close Cashier Shifts', false);
+        $response->assertSee('+ All Edit');
+        $response->assertSee('+ All Delete');
     }
 
     public function test_created_user_can_edit_when_granted_edit_privilege_but_cannot_delete_without_delete_privilege(): void

@@ -10,9 +10,7 @@ class AuditLogController extends Controller
 {
     public function index(Request $request)
     {
-        if (!auth()->user()->hasRole('admin') && !auth()->user()->can('view-audit-logs')) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->authorizeAction('view-audit-logs', null, 'admin');
 
         $query = AuditLog::with(['user'])->latest();
 
@@ -36,9 +34,7 @@ class AuditLogController extends Controller
 
     public function clear()
     {
-        if (!auth()->user()->hasRole('admin')) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->authorizeAction('delete-audit-logs', null, 'admin');
 
         AuditLog::truncate();
 

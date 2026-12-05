@@ -23,14 +23,20 @@
                 (<span id="selectedPrivilegeCount" class="fw-semibold text-dark">0</span> selected)
             </small>
         </div>
-        <div class="btn-group btn-group-sm" role="group">
-            <button type="button" class="btn btn-outline-primary" id="btnLoadRoleDefaults">
-                <i class="fas fa-magic me-1"></i> Load Role Defaults
+        <div class="d-flex flex-wrap gap-1" role="group">
+            <button type="button" class="btn btn-sm btn-outline-primary" id="btnLoadRoleDefaults">
+                <i class="fas fa-magic me-1"></i> Role Defaults
             </button>
-            <button type="button" class="btn btn-outline-success" id="btnSelectAllPrivileges">
+            <button type="button" class="btn btn-sm btn-outline-warning text-dark" id="btnToggleAllEdit">
+                <i class="fas fa-edit me-1"></i> + All Edit
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger" id="btnToggleAllDelete">
+                <i class="fas fa-trash me-1"></i> + All Delete
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-success" id="btnSelectAllPrivileges">
                 <i class="fas fa-check-double me-1"></i> Select All
             </button>
-            <button type="button" class="btn btn-outline-secondary" id="btnClearAllPrivileges">
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="btnClearAllPrivileges">
                 <i class="fas fa-times me-1"></i> Clear All
             </button>
         </div>
@@ -87,6 +93,7 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    const deptSelect = document.getElementById('departmentSelect');
     const roleSelect = document.querySelector('select[name="role"]');
     const roleDefaults = @json($roleDefaults);
     const autoLoadOnRoleChange = @json($autoLoadRoleDefaults ?? false);
@@ -94,6 +101,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const checkboxes = Array.from(document.querySelectorAll('.privilege-checkbox'));
     const groupToggles = Array.from(document.querySelectorAll('.privilege-group-toggle'));
     const countEl = document.getElementById('selectedPrivilegeCount');
+    let roleManuallyPicked = false;
 
     function syncCountsAndGroupToggles() {
         let totalChecked = 0;
@@ -147,6 +155,20 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
+    document.getElementById('btnToggleAllEdit')?.addEventListener('click', function () {
+        const editBoxes = checkboxes.filter(cb => cb.dataset.action === 'edit');
+        const allChecked = editBoxes.every(cb => cb.checked);
+        editBoxes.forEach(cb => { cb.checked = !allChecked; });
+        syncCountsAndGroupToggles();
+    });
+
+    document.getElementById('btnToggleAllDelete')?.addEventListener('click', function () {
+        const deleteBoxes = checkboxes.filter(cb => cb.dataset.action === 'delete');
+        const allChecked = deleteBoxes.every(cb => cb.checked);
+        deleteBoxes.forEach(cb => { cb.checked = !allChecked; });
+        syncCountsAndGroupToggles();
+    });
+
     document.getElementById('btnSelectAllPrivileges')?.addEventListener('click', function () {
         checkboxes.forEach(cb => { cb.checked = true; });
         syncCountsAndGroupToggles();
@@ -157,8 +179,21 @@ document.addEventListener('DOMContentLoaded', function () {
         syncCountsAndGroupToggles();
     });
 
+    if (deptSelect && roleSelect && autoLoadOnRoleChange) {
+        deptSelect.addEventListener('change', function () {
+            if (roleManuallyPicked) return;
+            const selectedOption = this.options[this.selectedIndex];
+            const slug = selectedOption ? selectedOption.dataset.slug : '';
+            if (slug && Array.from(roleSelect.options).some(opt => opt.value === slug)) {
+                roleSelect.value = slug;
+                applyRoleDefaults(slug);
+            }
+        });
+    }
+
     if (roleSelect) {
         roleSelect.addEventListener('change', function () {
+            roleManuallyPicked = true;
             if (autoLoadOnRoleChange && this.value) {
                 applyRoleDefaults(this.value);
             }
