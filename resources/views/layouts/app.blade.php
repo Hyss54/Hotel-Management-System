@@ -571,6 +571,16 @@
                         </a>
                     </li>
                 @endcan
+
+                <li class="px-3 pt-3 pb-1 text-uppercase text-white opacity-75"
+                    style="font-size: 0.72rem; letter-spacing: 0.08em; font-weight: 700;">
+                    Help</li>
+                <li class="{{ request()->routeIs('user-guide.*') ? 'active' : '' }}">
+                    <a href="{{ route('user-guide.index') }}"><i class="fas fa-book-open"></i> Easy User Guide</a>
+                </li>
+                <li>
+                    <a href="{{ route('user-guide.pdf') }}"><i class="fas fa-file-pdf"></i> Download Guide (PDF)</a>
+                </li>
             </ul>
         </nav>
 
@@ -597,6 +607,8 @@
                             <div class="small text-muted">{{ auth()->user()->email }}</div>
                         </li>
                         <li><a class="dropdown-item py-2" href="{{ route('profile.edit') }}"><i class="fas fa-user-circle me-2 text-muted"></i> Profile</a></li>
+                        <li><a class="dropdown-item py-2" href="{{ route('user-guide.index') }}"><i class="fas fa-book-open me-2 text-muted"></i> Easy User Guide</a></li>
+                        <li><a class="dropdown-item py-2" href="{{ route('user-guide.pdf') }}"><i class="fas fa-file-pdf me-2 text-danger"></i> Download PDF Guide</a></li>
                         <li>
                             <hr class="dropdown-divider my-1">
                         </li>

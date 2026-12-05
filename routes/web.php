@@ -24,6 +24,7 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\InventorySynchronizationController;
 use App\Http\Controllers\ShiftController;
 use App\Http\Controllers\ItemModificationApprovalController;
+use App\Http\Controllers\UserGuideController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -33,6 +34,10 @@ Route::get('/', function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     // Dashboard (All authenticated staff; dashboard controller adapts data according to role)
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Simple Staff User Guide & PDF Download
+    Route::get('/user-guide', [UserGuideController::class, 'index'])->name('user-guide.index');
+    Route::get('/user-guide/pdf', [UserGuideController::class, 'downloadPdf'])->name('user-guide.pdf');
 
     // Profile (from Breeze)
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
