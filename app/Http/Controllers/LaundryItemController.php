@@ -21,10 +21,16 @@ class LaundryItemController extends Controller
         }
         $items = $query->latest()->paginate(20);
         $pendingRequests = InventoryTransaction::with(['item', 'creator'])
+            ->whereIn('transaction_type', ['clean_delivery', 'dirty_collection'])
             ->where('status', 'pending')
             ->latest()
             ->get();
-        return view('laundry.items.index', compact('items', 'pendingRequests'));
+        $pendingRestocks = InventoryTransaction::with(['item', 'creator'])
+            ->where('transaction_type', 'restock')
+            ->where('status', 'pending')
+            ->latest()
+            ->get();
+        return view('laundry.items.index', compact('items', 'pendingRequests', 'pendingRestocks'));
     }
 
     public function create()

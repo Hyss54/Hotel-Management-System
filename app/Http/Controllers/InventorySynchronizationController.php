@@ -241,13 +241,23 @@ class InventorySynchronizationController extends Controller
 
                 $transaction->update(['status' => 'approved']);
             });
+        } elseif ($transaction->transaction_type === 'restock') {
+            if (!auth()->user()?->hasRole('admin') && !auth()->user()?->can('approve-item-modifications')) {
+                abort(403, 'Only an administrator can approve stock additions.');
+            }
+
+            DB::transaction(function () use ($item, $transaction) {
+                $lockedItem = LaundryItem::whereKey($item->id)->lockForUpdate()->firstOrFail();
+                $lockedItem->increment('stock_quantity', $transaction->quantity);
+                $transaction->update(['status' => 'approved']);
+            });
         }
 
         return redirect()->back()->with('success', 'Request approved. ' . $transaction->quantity . ' items processed.');
     }
 
     /**
-     * Laundry denies a pending request from Housekeeping.
+     * Laundry (or Admin for stock additions) denies a pending request.
      */
     public function denyRequest(Request $request, InventoryTransaction $transaction)
     {
@@ -255,9 +265,17 @@ class InventorySynchronizationController extends Controller
             return redirect()->back()->with('error', 'This request has already been processed.');
         }
 
+        if ($transaction->transaction_type === 'restock'
+            && !auth()->user()?->hasRole('admin')
+            && !auth()->user()?->can('approve-item-modifications')) {
+            abort(403, 'Only an administrator can reject stock additions.');
+        }
+
+        $reason = $request->input('reason') ?: $request->input('rejection_reason') ?: 'No reason given';
+
         $transaction->update([
             'status' => 'denied',
-            'notes' => $transaction->notes . ' | Denied: ' . ($request->reason ?? 'No reason given'),
+            'notes' => trim(($transaction->notes ? $transaction->notes . ' | ' : '') . 'Denied: ' . $reason),
         ]);
 
         return redirect()->back()->with('success', 'Request denied.');
@@ -305,35 +323,54 @@ class InventorySynchronizationController extends Controller
     }
 
     /**
-     * Restock: increase available stock quantity for an item.
+     * Restock: increase available stock quantity for an existing item.
+     * Admins apply immediately; non-admin users submit a pending request for Admin approval.
      */
     public function restock(Request $request)
     {
+        HousekeepingLinenSetup::ensureReady();
+
         $request->validate([
             'laundry_item_id' => 'required|exists:laundry_items,id',
             'quantity' => 'required|integer|min:1',
-            'notes' => 'nullable|string',
+            'notes' => 'nullable|string|max:500',
         ]);
 
         $item = LaundryItem::findOrFail($request->laundry_item_id);
         $laundry = Department::where('name', 'Laundry')->first();
 
-        DB::transaction(function () use ($item, $request, $laundry) {
-            $item->increment('stock_quantity', $request->quantity);
+        if (auth()->user()?->hasRole('admin')) {
+            DB::transaction(function () use ($item, $request, $laundry) {
+                $lockedItem = LaundryItem::whereKey($item->id)->lockForUpdate()->firstOrFail();
+                $lockedItem->increment('stock_quantity', $request->quantity);
 
-            InventoryTransaction::create([
-                'laundry_item_id' => $item->id,
-                'from_department_id' => null,
-                'to_department_id' => $laundry?->id,
-                'quantity' => $request->quantity,
-                'transaction_type' => 'restock',
-                'status' => 'completed',
-                'notes' => $request->notes ?? 'New stock added',
-                'created_by' => Auth::id(),
-            ]);
-        });
+                InventoryTransaction::create([
+                    'laundry_item_id' => $item->id,
+                    'from_department_id' => null,
+                    'to_department_id' => $laundry?->id,
+                    'quantity' => $request->quantity,
+                    'transaction_type' => 'restock',
+                    'status' => 'completed',
+                    'notes' => $request->notes ?? 'New stock added by Admin',
+                    'created_by' => Auth::id(),
+                ]);
+            });
 
-        return redirect()->back()->with('success', $request->quantity . ' units added to ' . $item->name . '.');
+            return redirect()->back()->with('success', $request->quantity . ' ' . $item->unit . ' added to ' . $item->name . ' available stock.');
+        }
+
+        InventoryTransaction::create([
+            'laundry_item_id' => $item->id,
+            'from_department_id' => null,
+            'to_department_id' => $laundry?->id,
+            'quantity' => $request->quantity,
+            'transaction_type' => 'restock',
+            'status' => 'pending',
+            'notes' => $request->notes ?: 'Stock addition request',
+            'created_by' => Auth::id(),
+        ]);
+
+        return redirect()->back()->with('info', 'Stock addition request for ' . $request->quantity . ' ' . $item->unit . ' of ' . $item->name . ' submitted for Admin approval.');
     }
 
     /**

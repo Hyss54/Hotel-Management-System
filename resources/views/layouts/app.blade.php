@@ -555,7 +555,8 @@
 
                 @can('approve-item-modifications')
                     @php
-                        $pendingApprovalsCount = \App\Models\ItemModificationRequest::where('status', 'pending')->count();
+                        $pendingApprovalsCount = \App\Models\ItemModificationRequest::where('status', 'pending')->count()
+                            + \App\Models\InventoryTransaction::where('transaction_type', 'restock')->where('status', 'pending')->count();
                     @endphp
                     <li class="{{ request()->routeIs('approvals.*') ? 'active' : '' }}">
                         <a href="{{ route('approvals.index') }}" class="d-flex justify-content-between align-items-center">

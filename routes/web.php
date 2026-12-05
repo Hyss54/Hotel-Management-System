@@ -147,7 +147,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     // Inventory Synchronization
-    Route::middleware(['role_or_permission:admin|management|front_desk|laundry|housekeeping|manage-laundry-items'])->group(function () {
+    Route::middleware(['role_or_permission:admin|management|front_desk|laundry|housekeeping|manage-laundry-items|view-housekeeping-tasks'])->group(function () {
         Route::group(['prefix' => 'inventory-sync', 'as' => 'inventory-sync.'], function () {
             Route::post('/issue-daily', [InventorySynchronizationController::class, 'issueDaily'])->name('issue-daily');
             Route::post('/collect-dirty', [InventorySynchronizationController::class, 'collectDirty'])->name('collect-dirty');

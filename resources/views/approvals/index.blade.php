@@ -24,9 +24,10 @@
 
             <form method="GET" action="{{ route('approvals.index') }}" class="d-flex gap-2">
                 <select name="type" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
-                    <option value="">All Types (Food & Bar)</option>
+                    <option value="">All Types (Food, Bar &amp; Linen)</option>
                     <option value="food" {{ request('type') == 'food' ? 'selected' : '' }}>Food Menu</option>
                     <option value="bar" {{ request('type') == 'bar' ? 'selected' : '' }}>Bar Inventory</option>
+                    <option value="laundry" {{ request('type') == 'laundry' ? 'selected' : '' }}>Linen / Laundry Stock</option>
                 </select>
 
                 <select name="status" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
@@ -173,4 +174,99 @@
             </div>
         @endif
     </div>
+
+    @if(isset($restockRequests) && $restockRequests->count() > 0)
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-boxes text-success me-2"></i>Linen &amp; Housekeeping Stock Additions</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Requested Date</th>
+                                <th>Item</th>
+                                <th>Qty to Add</th>
+                                <th>Current Available</th>
+                                <th>Notes</th>
+                                <th>Requested By</th>
+                                <th>Status</th>
+                                <th class="text-end">Admin Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($restockRequests as $restock)
+                                <tr class="{{ $restock->status === 'pending' ? 'table-warning' : '' }}">
+                                    <td><small>{{ $restock->created_at->format('M d, Y H:i') }}</small></td>
+                                    <td><strong>{{ $restock->item->name ?? 'N/A' }}</strong></td>
+                                    <td>
+                                        <span class="badge bg-primary">+{{ $restock->quantity }} {{ $restock->item->unit ?? 'pcs' }}</span>
+                                    </td>
+                                    <td>{{ $restock->item->stock_quantity ?? 0 }} {{ $restock->item->unit ?? 'pcs' }}</td>
+                                    <td><small class="text-muted">{{ $restock->notes ?: '—' }}</small></td>
+                                    <td><strong>{{ $restock->creator->name ?? 'Staff' }}</strong></td>
+                                    <td>
+                                        @if($restock->status === 'pending')
+                                            <span class="badge bg-warning text-dark"><i class="fas fa-clock me-1"></i>Pending</span>
+                                        @elseif(in_array($restock->status, ['approved', 'completed']))
+                                            <span class="badge bg-success"><i class="fas fa-check-circle me-1"></i>Approved</span>
+                                        @else
+                                            <span class="badge bg-danger"><i class="fas fa-times-circle me-1"></i>Denied</span>
+                                        @endif
+                                    </td>
+                                    <td class="text-end">
+                                        @if($restock->status === 'pending')
+                                            <div class="btn-group">
+                                                <form action="{{ route('inventory-sync.approve-request', $restock) }}" method="POST" class="d-inline"
+                                                    data-confirm="Approve adding {{ $restock->quantity }} {{ $restock->item->unit ?? 'pcs' }} to {{ $restock->item->name ?? 'item' }}?"
+                                                    data-confirm-title="Approve Stock Addition" data-confirm-btn="Yes, Add Stock">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-success">
+                                                        <i class="fas fa-check me-1"></i> Approve
+                                                    </button>
+                                                </form>
+                                                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#rejectRestockModal{{ $restock->id }}">
+                                                    <i class="fas fa-times me-1"></i> Reject
+                                                </button>
+                                            </div>
+                                        @else
+                                            <span class="text-muted small">—</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        @foreach($restockRequests as $restock)
+            @if($restock->status === 'pending')
+                <div class="modal fade text-start" id="rejectRestockModal{{ $restock->id }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <form action="{{ route('inventory-sync.deny-request', $restock) }}" method="POST">
+                                @csrf
+                                <div class="modal-header bg-light">
+                                    <h5 class="modal-title text-danger"><i class="fas fa-times-circle me-1"></i> Reject Stock Addition</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <p class="small mb-2">Reject adding <strong>+{{ $restock->quantity }} {{ $restock->item->unit ?? 'pcs' }}</strong> to <strong>{{ $restock->item->name ?? 'item' }}</strong>?</p>
+                                    <label class="form-label fw-bold small">Reason for Rejection (Optional):</label>
+                                    <textarea name="reason" class="form-control form-control-sm" rows="3" placeholder="Explain why this stock addition is being rejected..."></textarea>
+                                </div>
+                                <div class="modal-footer bg-light">
+                                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-sm btn-danger">Confirm Reject</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            @endif
+        @endforeach
+    @endif
 @endsection

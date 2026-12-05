@@ -4,6 +4,17 @@
 @section('page_title', 'Laundry Inventory')
 
 @section('content')
+@if(isset($pendingRestocks) && $pendingRestocks->count() > 0)
+    <div class="alert alert-info border-info d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 shadow-sm">
+        <div>
+            <i class="fas fa-clock fa-lg me-2 text-info"></i>
+            <strong>Pending Stock Approvals:</strong> There {{ $pendingRestocks->count() === 1 ? 'is' : 'are' }} <strong>{{ $pendingRestocks->count() }}</strong> stock addition request(s) awaiting Admin approval.
+        </div>
+        @can('approve-item-modifications')
+            <a href="{{ route('approvals.index', ['type' => 'laundry']) }}" class="btn btn-sm btn-info text-white fw-bold">Review Requests</a>
+        @endcan
+    </div>
+@endif
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
         <span>Inventory Items</span>
@@ -156,10 +167,17 @@
                                                         <label class="form-label small">Notes (optional)</label>
                                                         <input type="text" name="notes" class="form-control form-control-sm" placeholder="e.g. New purchase">
                                                     </div>
+                                                    @if(!auth()->user()->hasRole('admin'))
+                                                        <div class="alert alert-info py-2 px-2 small mb-0">
+                                                            <i class="fas fa-info-circle me-1"></i> Requires Admin approval before stock increases.
+                                                        </div>
+                                                    @endif
                                                 </div>
                                                 <div class="modal-footer">
                                                     <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                                                    <button type="submit" class="btn btn-sm btn-info">Add Stock</button>
+                                                    <button type="submit" class="btn btn-sm btn-info">
+                                                        {{ auth()->user()->hasRole('admin') ? 'Add Stock' : 'Submit for Admin Approval' }}
+                                                    </button>
                                                 </div>
                                             </form>
                                         </div>

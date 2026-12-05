@@ -112,6 +112,11 @@
                 <small class="text-muted">Pick clean laundered items needed for daily room cleaning — quantities picked are automatically deducted from available stock.</small>
             </div>
             <div class="d-flex flex-wrap gap-2">
+                @if($laundryItems->isNotEmpty())
+                    <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addStockGeneralModal">
+                        <i class="fas fa-plus-circle me-1"></i> Add Stock
+                    </button>
+                @endif
                 <a href="{{ route('inventory-sync.request-report') }}" class="btn btn-sm btn-outline-info">
                     <i class="fas fa-file-alt me-1"></i> Linen Report
                 </a>
@@ -123,6 +128,71 @@
             </div>
         </div>
         <div class="card-body">
+            @php
+                $isAdminUser = auth()->user()->hasRole('admin');
+            @endphp
+
+            @if(isset($pendingRestocks) && $pendingRestocks->count() > 0)
+                <div class="alert alert-warning border-warning mb-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <div>
+                            <i class="fas fa-clock me-1"></i>
+                            <strong>Pending Stock Additions ({{ $pendingRestocks->count() }}):</strong>
+                            <span class="small">New stock added by staff requires Admin approval before taking effect.</span>
+                        </div>
+                        @can('approve-item-modifications')
+                            <a href="{{ route('approvals.index', ['type' => 'laundry']) }}" class="btn btn-sm btn-dark">
+                                Review in Approvals
+                            </a>
+                        @endcan
+                    </div>
+                    <div class="table-responsive bg-white rounded border">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Item</th>
+                                    <th>Qty to Add</th>
+                                    <th>Requested By</th>
+                                    <th>Notes</th>
+                                    <th>Date</th>
+                                    <th class="text-end">Status / Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($pendingRestocks as $restock)
+                                    <tr>
+                                        <td><strong>{{ $restock->item->name ?? 'N/A' }}</strong></td>
+                                        <td><span class="badge bg-primary">+{{ $restock->quantity }} {{ $restock->item->unit ?? 'pcs' }}</span></td>
+                                        <td class="small">{{ $restock->creator->name ?? 'Staff' }}</td>
+                                        <td class="small text-muted">{{ $restock->notes ?: '—' }}</td>
+                                        <td class="small">{{ $restock->created_at->format('M d, H:i') }}</td>
+                                        <td class="text-end">
+                                            @if($isAdminUser)
+                                                <div class="btn-group btn-group-sm">
+                                                    <form action="{{ route('inventory-sync.approve-request', $restock) }}" method="POST" class="d-inline"
+                                                        data-confirm="Approve adding {{ $restock->quantity }} {{ $restock->item->unit ?? 'pcs' }} to {{ $restock->item->name ?? 'item' }}?"
+                                                        data-confirm-title="Approve Stock Addition" data-confirm-btn="Yes, Approve">
+                                                        @csrf
+                                                        <button type="submit" class="btn btn-success btn-sm">
+                                                            <i class="fas fa-check"></i> Approve
+                                                        </button>
+                                                    </form>
+                                                    <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#rejectPendingRestockModal{{ $restock->id }}">
+                                                        <i class="fas fa-times"></i> Reject
+                                                    </button>
+                                                </div>
+                                            @else
+                                                <span class="badge bg-warning text-dark">Awaiting Admin Approval</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            @endif
+
             {{-- Summary Strip --}}
             <div class="row g-2 mb-4">
                 <div class="col-6 col-md-3">
@@ -192,7 +262,7 @@
                                 <th class="text-center">In Use</th>
                                 <th class="text-center">Dirty (Laundry)</th>
                                 <th style="width: 170px;">Pick Qty for Day</th>
-                                <th class="text-end">Return to Laundry</th>
+                                <th class="text-end">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -237,14 +307,23 @@
                                         @endif
                                     </td>
                                     <td class="text-end">
-                                        <button type="button"
-                                            class="btn btn-sm btn-outline-warning"
-                                            data-bs-toggle="modal"
-                                            data-bs-target="#sendDirtyModal{{ $item->id }}"
-                                            {{ $item->in_housekeeping_quantity <= 0 ? 'disabled' : '' }}
-                                            title="Return used/dirty or unused items to Laundry">
-                                            <i class="fas fa-undo-alt me-1"></i> Return
-                                        </button>
+                                        <div class="btn-group btn-group-sm">
+                                            <button type="button"
+                                                class="btn btn-outline-primary"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#addStockModal{{ $item->id }}"
+                                                title="Add new stock to {{ $item->name }}">
+                                                <i class="fas fa-plus-circle me-1"></i> Add Stock
+                                            </button>
+                                            <button type="button"
+                                                class="btn btn-outline-warning"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#sendDirtyModal{{ $item->id }}"
+                                                {{ $item->in_housekeeping_quantity <= 0 ? 'disabled' : '' }}
+                                                title="Return used/dirty or unused items to Laundry">
+                                                <i class="fas fa-undo-alt me-1"></i> Return
+                                            </button>
+                                        </div>
                                     </td>
                                 </tr>
                             @empty
@@ -270,8 +349,95 @@
                 @endif
             </form>
 
-            {{-- Return Modals (placed outside Daily Pickup form to prevent nested forms) --}}
+            {{-- Add Stock General Modal (placed outside Daily Pickup form to prevent nested forms) --}}
+            @if($laundryItems->isNotEmpty())
+                <div class="modal fade" id="addStockGeneralModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-sm">
+                        <div class="modal-content">
+                            <form action="{{ route('inventory-sync.restock') }}" method="POST">
+                                @csrf
+                                <div class="modal-header text-dark">
+                                    <h6 class="modal-title"><i class="fas fa-plus-circle text-primary me-1"></i> Add Stock to Existing Item</h6>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body text-dark text-start">
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Linen / Guest Item *</label>
+                                        <select name="laundry_item_id" class="form-select form-select-sm" required>
+                                            @foreach($laundryItems as $stockItem)
+                                                <option value="{{ $stockItem->id }}">
+                                                    {{ $stockItem->name }} (Available: {{ $stockItem->stock_quantity }} {{ $stockItem->unit }})
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Quantity to Add *</label>
+                                        <input type="number" name="quantity" class="form-control form-control-sm" value="1" min="1" required>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-semibold">Notes (Optional)</label>
+                                        <input type="text" name="notes" class="form-control form-control-sm" placeholder="e.g. New stock purchase">
+                                    </div>
+                                    @if(!$isAdminUser)
+                                        <div class="alert alert-info py-2 px-2 small mb-0">
+                                            <i class="fas fa-info-circle me-1"></i> Requires Admin approval before stock is updated.
+                                        </div>
+                                    @endif
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-sm btn-primary">
+                                        {{ $isAdminUser ? 'Add Stock' : 'Submit for Admin Approval' }}
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+            {{-- Per-Item Add Stock & Return Modals (placed outside Daily Pickup form to prevent nested forms) --}}
             @foreach($laundryItems as $item)
+                <div class="modal fade" id="addStockModal{{ $item->id }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-sm">
+                        <div class="modal-content">
+                            <form action="{{ route('inventory-sync.restock') }}" method="POST">
+                                @csrf
+                                <input type="hidden" name="laundry_item_id" value="{{ $item->id }}">
+                                <div class="modal-header text-dark">
+                                    <h6 class="modal-title"><i class="fas fa-plus-circle text-primary me-1"></i> Add Stock: {{ $item->name }}</h6>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body text-dark text-start">
+                                    <p class="small text-muted mb-2">
+                                        Current Available Stock: <strong>{{ $item->stock_quantity }} {{ $item->unit }}</strong>
+                                    </p>
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Quantity to Add *</label>
+                                        <input type="number" name="quantity" class="form-control form-control-sm" value="1" min="1" required>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-semibold">Notes (Optional)</label>
+                                        <input type="text" name="notes" class="form-control form-control-sm" placeholder="e.g. New purchase / Restock">
+                                    </div>
+                                    @if(!$isAdminUser)
+                                        <div class="alert alert-info py-2 px-2 small mb-0">
+                                            <i class="fas fa-info-circle me-1"></i> Requires Admin approval before taking effect.
+                                        </div>
+                                    @endif
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-sm btn-primary">
+                                        {{ $isAdminUser ? 'Add Stock' : 'Submit for Admin Approval' }}
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="modal fade" id="sendDirtyModal{{ $item->id }}" tabindex="-1" aria-hidden="true">
                     <div class="modal-dialog modal-sm">
                         <div class="modal-content">
@@ -323,6 +489,33 @@
                     </div>
                 </div>
             @endforeach
+
+            @if($isAdminUser && isset($pendingRestocks))
+                @foreach($pendingRestocks as $restock)
+                    <div class="modal fade" id="rejectPendingRestockModal{{ $restock->id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-sm">
+                            <div class="modal-content">
+                                <form action="{{ route('inventory-sync.deny-request', $restock) }}" method="POST">
+                                    @csrf
+                                    <div class="modal-header text-dark">
+                                        <h6 class="modal-title text-danger">Reject Stock Addition</h6>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <div class="modal-body text-dark text-start">
+                                        <p class="small mb-2">Reject adding <strong>+{{ $restock->quantity }} {{ $restock->item->unit ?? 'pcs' }}</strong> to <strong>{{ $restock->item->name ?? 'item' }}</strong>?</p>
+                                        <label class="form-label small fw-semibold">Reason (Optional)</label>
+                                        <input type="text" name="reason" class="form-control form-control-sm" placeholder="e.g. Incorrect quantity">
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn btn-sm btn-danger">Reject</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            @endif
 
             {{-- Today's Pickups & Recent Activity --}}
             <div class="row g-3 mt-3 pt-3 border-top">

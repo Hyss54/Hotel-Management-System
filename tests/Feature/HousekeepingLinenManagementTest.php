@@ -221,4 +221,105 @@ class HousekeepingLinenManagementTest extends TestCase
         $this->assertTrue(Schema::hasColumn('inventory_transactions', 'room_id'));
         $this->assertTrue(Schema::hasColumn('inventory_transactions', 'return_condition'));
     }
+
+    public function test_admin_can_add_stock_to_existing_item_immediately(): void
+    {
+        $admin = User::where('email', 'admin@goldplushotel.com')->firstOrFail();
+        $bedSheet = LaundryItem::where('name', 'Bed Sheet')->firstOrFail();
+        $initialStock = $bedSheet->stock_quantity;
+
+        $response = $this->actingAs($admin)->post(route('inventory-sync.restock'), [
+            'laundry_item_id' => $bedSheet->id,
+            'quantity' => 25,
+            'notes' => 'New vendor delivery',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('success');
+
+        $this->assertEquals($initialStock + 25, $bedSheet->fresh()->stock_quantity);
+        $this->assertDatabaseHas('inventory_transactions', [
+            'laundry_item_id' => $bedSheet->id,
+            'transaction_type' => 'restock',
+            'quantity' => 25,
+            'status' => 'completed',
+            'created_by' => $admin->id,
+        ]);
+    }
+
+    public function test_user_stock_addition_requires_admin_approval_before_taking_effect(): void
+    {
+        $admin = User::where('email', 'admin@goldplushotel.com')->firstOrFail();
+        $pillow = LaundryItem::where('name', 'Pillow')->firstOrFail();
+        $initialStock = $pillow->stock_quantity;
+
+        // 1. Housekeeping user submits a stock addition
+        $response = $this->actingAs($this->housekeepingUser)->post(route('inventory-sync.restock'), [
+            'laundry_item_id' => $pillow->id,
+            'quantity' => 15,
+            'notes' => 'Purchased extra pillows',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('info');
+
+        // Stock must NOT change yet
+        $this->assertEquals($initialStock, $pillow->fresh()->stock_quantity);
+
+        $restockTxn = InventoryTransaction::where('laundry_item_id', $pillow->id)
+            ->where('transaction_type', 'restock')
+            ->where('status', 'pending')
+            ->latest('id')
+            ->firstOrFail();
+
+        // 2. Non-admin cannot approve or deny the stock addition
+        $this->actingAs($this->laundryUser)
+            ->post(route('inventory-sync.approve-request', $restockTxn))
+            ->assertStatus(403);
+        $this->actingAs($this->housekeepingUser)
+            ->post(route('inventory-sync.deny-request', $restockTxn))
+            ->assertStatus(403);
+        $this->assertEquals($initialStock, $pillow->fresh()->stock_quantity);
+
+        // 3. Admin sees it in Approvals and approves it
+        $this->actingAs($admin)
+            ->get(route('approvals.index'))
+            ->assertOk()
+            ->assertSee('Linen &amp; Housekeeping Stock Additions', false)
+            ->assertSee('Pillow')
+            ->assertSee('+15 pcs');
+
+        $this->actingAs($admin)
+            ->post(route('inventory-sync.approve-request', $restockTxn))
+            ->assertRedirect();
+
+        $this->assertEquals($initialStock + 15, $pillow->fresh()->stock_quantity);
+        $this->assertEquals('approved', $restockTxn->fresh()->status);
+    }
+
+    public function test_admin_can_reject_user_stock_addition_without_changing_stock(): void
+    {
+        $admin = User::where('email', 'admin@goldplushotel.com')->firstOrFail();
+        $duvet = LaundryItem::where('name', 'Duvet')->firstOrFail();
+        $initialStock = $duvet->stock_quantity;
+
+        $this->actingAs($this->housekeepingUser)->post(route('inventory-sync.restock'), [
+            'laundry_item_id' => $duvet->id,
+            'quantity' => 10,
+            'notes' => 'Duplicate entry',
+        ])->assertRedirect();
+
+        $restockTxn = InventoryTransaction::where('laundry_item_id', $duvet->id)
+            ->where('transaction_type', 'restock')
+            ->where('status', 'pending')
+            ->latest('id')
+            ->firstOrFail();
+
+        $this->actingAs($admin)->post(route('inventory-sync.deny-request', $restockTxn), [
+            'reason' => 'Duplicate count',
+        ])->assertRedirect();
+
+        $this->assertEquals($initialStock, $duvet->fresh()->stock_quantity);
+        $this->assertEquals('denied', $restockTxn->fresh()->status);
+    }
 }

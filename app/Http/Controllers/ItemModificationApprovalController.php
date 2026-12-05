@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\BarItem;
 use App\Models\FoodItem;
+use App\Models\InventoryTransaction;
 use App\Models\ItemModificationRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -17,7 +18,11 @@ class ItemModificationApprovalController extends Controller
         $query = ItemModificationRequest::with(['requester', 'reviewer'])->latest();
 
         if ($request->filled('type')) {
-            $query->where('item_type', $request->type);
+            if ($request->type === 'laundry') {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->where('item_type', $request->type);
+            }
         }
 
         if ($request->filled('status')) {
@@ -28,9 +33,28 @@ class ItemModificationApprovalController extends Controller
         }
 
         $requests = $query->paginate(20)->withQueryString();
-        $pendingCount = ItemModificationRequest::where('status', 'pending')->count();
 
-        return view('approvals.index', compact('requests', 'pendingCount'));
+        $restockRequests = collect();
+        if (!$request->filled('type') || $request->type === 'laundry') {
+            $restockQuery = InventoryTransaction::with(['item', 'creator'])
+                ->where('transaction_type', 'restock')
+                ->latest();
+
+            if ($request->filled('status')) {
+                $mappedStatus = $request->status === 'rejected' ? 'denied' : $request->status;
+                $restockQuery->where('status', $mappedStatus);
+            } else {
+                $restockQuery->whereIn('status', ['pending', 'approved', 'denied'])
+                    ->orderByRaw("CASE status WHEN 'pending' THEN 1 WHEN 'approved' THEN 2 WHEN 'denied' THEN 3 ELSE 4 END");
+            }
+
+            $restockRequests = $restockQuery->take(30)->get();
+        }
+
+        $pendingCount = ItemModificationRequest::where('status', 'pending')->count()
+            + InventoryTransaction::where('transaction_type', 'restock')->where('status', 'pending')->count();
+
+        return view('approvals.index', compact('requests', 'restockRequests', 'pendingCount'));
     }
 
     public function approve(ItemModificationRequest $approval)

@@ -42,6 +42,12 @@ class HousekeepingTaskController extends Controller
             ->take(25)
             ->get();
 
+        $pendingRestocks = InventoryTransaction::with(['item', 'creator'])
+            ->where('transaction_type', 'restock')
+            ->where('status', 'pending')
+            ->latest()
+            ->get();
+
         $todayIssuedQuery = InventoryTransaction::with($txnRelations)
             ->where('transaction_type', 'daily_issue');
 
@@ -71,6 +77,7 @@ class HousekeepingTaskController extends Controller
             'rooms',
             'laundryItems',
             'pendingRequests',
+            'pendingRestocks',
             'todayIssuedTransactions',
             'linenSummary'
         ));

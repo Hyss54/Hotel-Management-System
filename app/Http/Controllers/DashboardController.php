@@ -139,7 +139,8 @@ class DashboardController extends Controller
             'payment_methods_today' => $paymentMethodsToday,
 
             // Governance & live department queues
-            'pending_approvals_count' => ItemModificationRequest::where('status', 'pending')->count(),
+            'pending_approvals_count' => ItemModificationRequest::where('status', 'pending')->count()
+                + InventoryTransaction::where('transaction_type', 'restock')->where('status', 'pending')->count(),
             'open_incidents_count' => Incident::where('status', '!=', 'resolved')->count(),
             'emergency_incidents_count' => Incident::where('status', '!=', 'resolved')->whereIn('severity', ['high', 'emergency'])->count(),
             'pending_kitchen_orders' => KitchenOrder::whereIn('status', ['pending', 'preparing'])->count(),
