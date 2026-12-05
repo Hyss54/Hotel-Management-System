@@ -16,6 +16,47 @@ class User extends Authenticatable
     use HasRoles {
         hasRole as spatieHasRole;
         hasAnyRole as spatieHasAnyRole;
+        hasPermissionTo as spatieHasPermissionTo;
+    }
+
+    public function hasPermissionTo($permission, $guardName = null): bool
+    {
+        if ($this->has_custom_permissions) {
+            if ($this->getWildcardClass()) {
+                return $this->hasWildcardPermission($permission, $guardName);
+            }
+
+            $permissionModel = $this->filterPermission($permission, $guardName);
+
+            return $this->hasDirectPermission($permissionModel);
+        }
+
+        return $this->spatieHasPermissionTo($permission, $guardName);
+    }
+
+    /**
+     * Authorize granular actions (such as edit/delete) while preserving
+     * legacy role/permission behavior for users without custom privileges.
+     */
+    public function canPerformAction(string $granularPermission, ?string $fallbackPermission = null, ?string $fallbackRole = null): bool
+    {
+        if ($this->has_custom_permissions) {
+            return $this->checkPermissionTo($granularPermission);
+        }
+
+        if ($this->checkPermissionTo($granularPermission)) {
+            return true;
+        }
+
+        if ($fallbackPermission && $this->checkPermissionTo($fallbackPermission)) {
+            return true;
+        }
+
+        if ($fallbackRole && $this->hasRole($fallbackRole)) {
+            return true;
+        }
+
+        return false;
     }
 
     public function hasRole($roles, ?string $guard = null): bool
@@ -66,6 +107,7 @@ class User extends Authenticatable
         'password',
         'department_id',
         'is_active',
+        'has_custom_permissions',
         'phone',
     ];
 
@@ -79,6 +121,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
+            'has_custom_permissions' => 'boolean',
         ];
     }
 

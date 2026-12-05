@@ -79,6 +79,7 @@ class LaundryOrderController extends Controller
 
     public function update(Request $request, LaundryOrder $laundry)
     {
+        $this->authorizeAction('edit-laundry-orders', 'manage-laundry-orders', 'admin|management|front_desk|laundry');
         $request->validate([
             'booking_id' => 'nullable|exists:bookings,id',
             'items' => 'nullable|array',

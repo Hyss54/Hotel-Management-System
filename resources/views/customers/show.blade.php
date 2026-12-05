@@ -10,9 +10,11 @@
             <div class="card shadow-sm mb-4">
                 <div class="card-header bg-white d-flex justify-content-between align-items-center">
                     <h5 class="mb-0">Personal Information</h5>
-                    <a href="{{ route('customers.edit', $customer) }}" class="btn btn-sm btn-outline-primary">
-                        <i class="fas fa-edit"></i> Edit
-                    </a>
+                    @if(auth()->user()->canPerformAction('edit-customers', 'manage-customers', 'admin|management|front_desk'))
+                        <a href="{{ route('customers.edit', $customer) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-edit"></i> Edit
+                        </a>
+                    @endif
                 </div>
                 <div class="card-body">
                     <div class="text-center mb-4">

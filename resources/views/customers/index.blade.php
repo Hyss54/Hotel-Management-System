@@ -80,8 +80,10 @@
                                     </small>
                                 </td>
                                 <td>
-                                    <a href="{{ route('customers.edit', $customer) }}"
-                                        class="btn btn-sm btn-outline-secondary"><i class="fas fa-edit"></i> Edit</a>
+                                    @if(auth()->user()->canPerformAction('edit-customers', 'manage-customers', 'admin|management|front_desk'))
+                                        <a href="{{ route('customers.edit', $customer) }}"
+                                            class="btn btn-sm btn-outline-secondary"><i class="fas fa-edit"></i> Edit</a>
+                                    @endif
                                 </td>
                             </tr>
                         @empty

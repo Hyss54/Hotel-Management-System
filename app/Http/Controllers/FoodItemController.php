@@ -93,14 +93,14 @@ class FoodItemController extends Controller
 
     public function edit(FoodItem $foodMenu)
     {
-        Gate::authorize('manage-food-menu');
+        $this->authorizeAction('edit-food-menu', 'manage-food-menu');
         $categories = FoodItem::distinct()->whereNotNull('category')->pluck('category');
         return view('kitchen.menu.edit', ['foodItem' => $foodMenu, 'categories' => $categories]);
     }
 
     public function update(Request $request, FoodItem $foodMenu)
     {
-        Gate::authorize('manage-food-menu');
+        $this->authorizeAction('edit-food-menu', 'manage-food-menu');
 
         $request->validate([
             'name' => 'required|string|max:255|unique:food_items,name,' . $foodMenu->id,
@@ -139,7 +139,7 @@ class FoodItemController extends Controller
 
     public function destroy(FoodItem $foodMenu)
     {
-        Gate::authorize('manage-food-menu');
+        $this->authorizeAction('delete-food-menu', 'manage-food-menu');
 
         // If user is Admin, delete directly
         if (auth()->user()->hasRole('admin')) {

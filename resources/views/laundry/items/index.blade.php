@@ -106,16 +106,20 @@
                                         <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#restockModal{{ $item->id }}" title="Restock">
                                             <i class="fas fa-plus-circle"></i>
                                         </button>
+                                    @endcan
+                                    @if(auth()->user()->canPerformAction('edit-laundry-items', 'manage-laundry-items'))
                                         <a href="{{ route('laundry-items.edit', $item) }}" class="btn btn-sm btn-outline-primary">
                                             <i class="fas fa-edit"></i>
                                         </a>
+                                    @endif
+                                    @if(auth()->user()->canPerformAction('delete-laundry-items', 'manage-laundry-items'))
                                         <form action="{{ route('laundry-items.destroy', $item) }}" method="POST" data-confirm="Are you sure you want to delete '{{ $item->name }}' from laundry inventory?" data-confirm-title="Delete Laundry Item" data-confirm-btn="Yes, Delete Item">
                                             @csrf @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-outline-danger">
                                                 <i class="fas fa-trash"></i>
                                             </button>
                                         </form>
-                                    @endcan
+                                    @endif
                                 </div>
 
                                 {{-- Mark Clean Modal --}}

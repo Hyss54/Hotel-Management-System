@@ -45,13 +45,15 @@
     @endif
 
     @php
-        $canManageBarItems = auth()->user()->can('manage-bar-items') || auth()->user()->hasRole('front_desk');
+        $canCreateBarItems = auth()->user()->canPerformAction('manage-bar-items', null, 'front_desk');
+        $canEditBarItems = auth()->user()->canPerformAction('edit-bar-items', 'manage-bar-items', 'front_desk');
+        $canDeleteBarItems = auth()->user()->canPerformAction('delete-bar-items', 'manage-bar-items', 'front_desk');
     @endphp
 
     <div class="card shadow-sm">
         <div class="card-header bg-white d-flex justify-content-between align-items-center">
             <h5 class="mb-0">Inventory Items</h5>
-            @if($canManageBarItems)
+            @if($canCreateBarItems)
             <a href="{{ route('bar-items.create') }}" class="btn btn-sm btn-primary">
                 <i class="fas fa-plus me-1"></i> Add New Item
             </a>
@@ -117,10 +119,12 @@
                                         <a href="{{ route('bar-items.show', $item) }}" class="btn btn-sm btn-outline-info" title="View Details">
                                             <i class="fas fa-eye"></i>
                                         </a>
-                                        @if($canManageBarItems)
+                                        @if($canEditBarItems)
                                         <a href="{{ route('bar-items.edit', $item) }}" class="btn btn-sm btn-outline-primary" title="Edit Item">
                                             <i class="fas fa-edit"></i>
                                         </a>
+                                        @endif
+                                        @if($canDeleteBarItems)
                                         <form action="{{ route('bar-items.destroy', $item) }}" method="POST" class="d-inline" data-confirm="Are you sure you want to delete '{{ $item->name }}' from bar inventory?" data-confirm-title="Delete Bar Item" data-confirm-btn="Yes, Delete Item">
                                             @csrf
                                             @method('DELETE')

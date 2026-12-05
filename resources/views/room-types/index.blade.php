@@ -52,25 +52,29 @@
                                         data-bs-toggle="modal" data-bs-target="#viewModal{{ $type->id }}">
                                         <i class="fas fa-eye"></i>
                                     </button>
-                                    <a href="{{ route('room-types.edit', $type) }}" class="btn btn-sm btn-outline-primary"
-                                        title="Edit">
-                                        <i class="fas fa-edit"></i>
-                                    </a>
+                                    @if(auth()->user()->canPerformAction('edit-rooms', 'manage-rooms', 'admin|management'))
+                                        <a href="{{ route('room-types.edit', $type) }}" class="btn btn-sm btn-outline-primary"
+                                            title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                    @endif
 
-                                    @if($type->rooms_count == 0)
-                                        <form action="{{ route('room-types.destroy', $type) }}" method="POST" class="d-inline-block"
-                                            data-confirm="Are you sure you want to delete '{{ $type->name }}'?" data-confirm-title="Delete Room Type" data-confirm-btn="Yes, Delete Room Type">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                    @if(auth()->user()->canPerformAction('delete-rooms', 'manage-rooms', 'admin|management'))
+                                        @if($type->rooms_count == 0)
+                                            <form action="{{ route('room-types.destroy', $type) }}" method="POST" class="d-inline-block"
+                                                data-confirm="Are you sure you want to delete '{{ $type->name }}'?" data-confirm-title="Delete Room Type" data-confirm-btn="Yes, Delete Room Type">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        @else
+                                            <button type="button" class="btn btn-sm btn-outline-danger disabled"
+                                                title="Cannot delete: Rooms are assigned">
                                                 <i class="fas fa-trash"></i>
                                             </button>
-                                        </form>
-                                    @else
-                                        <button type="button" class="btn btn-sm btn-outline-danger disabled"
-                                            title="Cannot delete: Rooms are assigned">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
+                                        @endif
                                     @endif
 
                                     <!-- View Modal -->

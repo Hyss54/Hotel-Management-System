@@ -79,7 +79,7 @@ class BarItemController extends Controller
 
     public function edit(BarItem $barItem)
     {
-        $this->authorizeBarInventoryManagement();
+        $this->authorizeAction('edit-bar-items', 'manage-bar-items', 'front_desk');
         return view('bar.items.edit', compact('barItem'));
     }
 
@@ -91,7 +91,7 @@ class BarItemController extends Controller
 
     public function update(Request $request, BarItem $barItem)
     {
-        $this->authorizeBarInventoryManagement();
+        $this->authorizeAction('edit-bar-items', 'manage-bar-items', 'front_desk');
 
         $request->validate([
             'name' => 'required|string|max:255|unique:bar_items,name,' . $barItem->id,
@@ -138,7 +138,7 @@ class BarItemController extends Controller
 
     public function destroy(BarItem $barItem)
     {
-        $this->authorizeBarInventoryManagement();
+        $this->authorizeAction('delete-bar-items', 'manage-bar-items', 'front_desk');
 
         // If user is Admin, delete directly
         if (auth()->user()->hasRole('admin')) {
@@ -161,9 +161,6 @@ class BarItemController extends Controller
 
     private function authorizeBarInventoryManagement(): void
     {
-        $user = auth()->user();
-        if (!$user || (!$user->can('manage-bar-items') && !$user->hasRole('front_desk'))) {
-            abort(403, 'Unauthorized to manage bar inventory.');
-        }
+        $this->authorizeAction('manage-bar-items', null, 'front_desk');
     }
 }

@@ -74,21 +74,29 @@
                         </div>
                     </div>
                 </div>
-                @can('manage-bar-items')
+                @php
+                    $canEditBarItem = auth()->user()->canPerformAction('edit-bar-items', 'manage-bar-items', 'front_desk');
+                    $canDeleteBarItem = auth()->user()->canPerformAction('delete-bar-items', 'manage-bar-items', 'front_desk');
+                @endphp
+                @if($canEditBarItem || $canDeleteBarItem)
                     <div class="card-footer bg-light d-flex justify-content-end gap-2">
-                        <a href="{{ route('bar-items.edit', $barItem) }}" class="btn btn-primary">
-                            <i class="fas fa-edit me-1"></i> Edit Item
-                        </a>
-                        <form action="{{ route('bar-items.destroy', $barItem) }}" method="POST" class="d-inline"
-                            data-confirm="Are you sure you want to delete '{{ $barItem->name }}'?" data-confirm-title="Delete Bar Item" data-confirm-btn="Yes, Delete Item">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="btn btn-danger">
-                                <i class="fas fa-trash me-1"></i> Delete
-                            </button>
-                        </form>
+                        @if($canEditBarItem)
+                            <a href="{{ route('bar-items.edit', $barItem) }}" class="btn btn-primary">
+                                <i class="fas fa-edit me-1"></i> Edit Item
+                            </a>
+                        @endif
+                        @if($canDeleteBarItem)
+                            <form action="{{ route('bar-items.destroy', $barItem) }}" method="POST" class="d-inline"
+                                data-confirm="Are you sure you want to delete '{{ $barItem->name }}'?" data-confirm-title="Delete Bar Item" data-confirm-btn="Yes, Delete Item">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-danger">
+                                    <i class="fas fa-trash me-1"></i> Delete
+                                </button>
+                            </form>
+                        @endif
                     </div>
-                @endcan
+                @endif
             </div>
         </div>
     </div>

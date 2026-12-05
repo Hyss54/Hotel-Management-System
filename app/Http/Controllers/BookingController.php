@@ -16,6 +16,7 @@ class BookingController extends Controller
 {
     public function index(Request $request)
     {
+        $this->authorizeAction('view-bookings', null, 'admin|management|front_desk');
         $query = Booking::with(['customer', 'room.roomType'])->latest();
         if ($request->status)
             $query->where('status', $request->status);
@@ -31,6 +32,7 @@ class BookingController extends Controller
 
     public function create()
     {
+        $this->authorizeAction('manage-bookings', null, 'admin|management|front_desk');
         $customers = Customer::where('is_active', true)->orderBy('name')->get();
         $rooms = Room::with('roomType')->where('status', 'available')->where('is_active', true)->get();
         $roomTypes = RoomType::where('is_active', true)->get();
@@ -39,6 +41,7 @@ class BookingController extends Controller
 
     public function store(Request $request)
     {
+        $this->authorizeAction('manage-bookings', null, 'admin|management|front_desk');
         $request->validate([
             'customer_id' => 'required|exists:customers,id',
             'room_id' => 'required|exists:rooms,id',
@@ -103,6 +106,7 @@ class BookingController extends Controller
 
     public function show(Booking $booking, PendingOrderService $pendingOrderService)
     {
+        $this->authorizeAction('view-bookings', null, 'admin|management|front_desk');
         $booking->load(['customer.organization', 'room.roomType', 'kitchenOrders.items', 'laundryOrders.items', 'barOrders.items', 'bill.payments', 'createdBy']);
         $pendingOrders = $pendingOrderService->forBooking($booking);
         return view('bookings.show', compact('booking', 'pendingOrders'));
@@ -110,6 +114,7 @@ class BookingController extends Controller
 
     public function checkIn(Booking $booking)
     {
+        $this->authorizeAction('manage-bookings', null, 'admin|management|front_desk');
         if ($booking->status !== 'reserved') {
             return back()->with('error', 'Only reserved bookings can be checked in.');
         }
@@ -120,6 +125,7 @@ class BookingController extends Controller
 
     public function checkOut(Request $request, Booking $booking, PendingOrderService $pendingOrderService)
     {
+        $this->authorizeAction('manage-bookings', 'update-housekeeping-status', 'admin|management|front_desk');
         if ($booking->status !== 'checked_in') {
             return back()->with('error', 'Only checked-in bookings can be checked out.');
         }
@@ -193,6 +199,7 @@ class BookingController extends Controller
 
     public function destroy(Booking $booking)
     {
+        $this->authorizeAction('delete-bookings', 'manage-bookings', 'admin|management|front_desk');
         if (in_array($booking->status, ['checked_in', 'checked_out'])) {
             return back()->with('error', 'Cannot cancel an active booking.');
         }

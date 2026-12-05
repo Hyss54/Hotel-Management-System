@@ -45,8 +45,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/shifts/{shift}/close', [ShiftController::class, 'close'])->name('shifts.close');
     Route::get('/shifts/{shift}/print', [ShiftController::class, 'print'])->name('shifts.print');
 
-    // Administration (Admin only)
-    Route::middleware(['role_or_permission:admin|manage-users|manage-departments'])->group(function () {
+    // Administration (Admin or users with user/department privileges)
+    Route::middleware(['role_or_permission:admin|manage-users|edit-users|delete-users|manage-departments|edit-departments|delete-departments'])->group(function () {
         Route::resource('departments', DepartmentController::class)->except(['show']);
         Route::resource('users', UserController::class);
     });
@@ -65,25 +65,25 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     // Room Types & Room Management Configuration
-    Route::middleware(['role_or_permission:admin|management|manage-rooms'])->group(function () {
+    Route::middleware(['role_or_permission:admin|management|manage-rooms|edit-rooms|delete-rooms'])->group(function () {
         Route::resource('room-types', RoomTypeController::class);
     });
 
     // Rooms Management
-    Route::middleware(['role_or_permission:admin|management|front_desk|housekeeping|manage-rooms|view-rooms|update-room-status'])->group(function () {
+    Route::middleware(['role_or_permission:admin|management|front_desk|housekeeping|manage-rooms|edit-rooms|delete-rooms|view-rooms|update-room-status'])->group(function () {
         Route::resource('rooms', RoomController::class);
         Route::patch('rooms/{room}/status', [RoomController::class, 'updateStatus'])->name('rooms.updateStatus');
     });
 
     // Customers & Organizations
-    Route::middleware(['role_or_permission:admin|management|front_desk|manage-customers|view-customers'])->group(function () {
+    Route::middleware(['role_or_permission:admin|management|front_desk|manage-customers|edit-customers|delete-customers|view-customers'])->group(function () {
         Route::resource('customers', CustomerController::class);
         Route::resource('organizations', OrganizationController::class);
         Route::get('organizations/{organization}/receipt', [OrganizationController::class, 'receipt'])->name('organizations.receipt');
     });
 
     // Front Desk, Bookings, Incidents, Billing & Payments
-    Route::middleware(['role_or_permission:admin|management|front_desk|housekeeping|manage-bookings|view-bookings|update-room-status|update-housekeeping-status'])->group(function () {
+    Route::middleware(['role_or_permission:admin|management|front_desk|housekeeping|manage-bookings|edit-bookings|delete-bookings|view-bookings|update-room-status|update-housekeeping-status'])->group(function () {
         Route::resource('bookings', BookingController::class);
         Route::post('bookings/{booking}/check-in', [BookingController::class, 'checkIn'])->name('bookings.check-in');
         Route::post('bookings/{booking}/check-out', [BookingController::class, 'checkOut'])->name('bookings.check-out');
@@ -93,7 +93,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     // Incidents
-    Route::middleware(['role_or_permission:admin|management|front_desk|manage-incidents|view-incidents'])->group(function () {
+    Route::middleware(['role_or_permission:admin|management|front_desk|manage-incidents|edit-incidents|delete-incidents|view-incidents'])->group(function () {
         Route::resource('incidents', IncidentController::class);
         Route::patch('incidents/{incident}/status', [IncidentController::class, 'updateStatus'])->name('incidents.updateStatus');
     });
@@ -115,7 +115,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     // Kitchen Department
-    Route::middleware(['role_or_permission:admin|management|front_desk|kitchen|manage-kitchen-orders|view-kitchen-orders|manage-food-menu|view-food-menu'])->group(function () {
+    Route::middleware(['role_or_permission:admin|management|front_desk|kitchen|manage-kitchen-orders|view-kitchen-orders|manage-food-menu|edit-food-menu|delete-food-menu|view-food-menu'])->group(function () {
         Route::resource('food-menu', FoodItemController::class);
         Route::get('api/food-menu/{foodItem}', [FoodItemController::class, 'details'])->name('food-menu.details');
         Route::resource('kitchen', KitchenOrderController::class)->except(['edit', 'update', 'destroy']);
@@ -124,7 +124,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     // Laundry Department
-    Route::middleware(['role_or_permission:admin|management|front_desk|laundry|manage-laundry-orders|view-laundry-orders'])->group(function () {
+    Route::middleware(['role_or_permission:admin|management|front_desk|laundry|manage-laundry-orders|edit-laundry-orders|view-laundry-orders|manage-laundry-items|edit-laundry-items|delete-laundry-items|view-laundry-items'])->group(function () {
         Route::resource('laundry-items', LaundryItemController::class);
         Route::resource('laundry', LaundryOrderController::class)->except(['edit', 'destroy']);
         Route::patch('laundry/{laundry}/status', [LaundryOrderController::class, 'updateStatus'])->name('laundry.updateStatus');
@@ -132,7 +132,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     // Bar Department
-    Route::middleware(['role_or_permission:admin|management|front_desk|bar|manage-bar-orders|view-bar-orders|manage-bar-items|view-bar-items'])->group(function () {
+    Route::middleware(['role_or_permission:admin|management|front_desk|bar|manage-bar-orders|view-bar-orders|manage-bar-items|edit-bar-items|delete-bar-items|view-bar-items'])->group(function () {
         Route::resource('bar-items', BarItemController::class);
         Route::get('api/bar-items/{barItem}', [BarItemController::class, 'details'])->name('bar-items.details');
         Route::resource('bar', BarOrderController::class)->except(['edit', 'update', 'destroy']);
@@ -141,7 +141,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     // Housekeeping Department
-    Route::middleware(['role_or_permission:admin|management|front_desk|housekeeping|manage-housekeeping-tasks|view-housekeeping-tasks'])->group(function () {
+    Route::middleware(['role_or_permission:admin|management|front_desk|housekeeping|manage-housekeeping-tasks|edit-housekeeping-tasks|delete-housekeeping-tasks|view-housekeeping-tasks'])->group(function () {
         Route::resource('housekeeping', HousekeepingTaskController::class);
         Route::patch('housekeeping/{housekeeping}/status', [HousekeepingTaskController::class, 'updateStatus'])->name('housekeeping.updateStatus');
     });

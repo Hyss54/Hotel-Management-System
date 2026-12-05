@@ -81,6 +81,7 @@
                 </div>
             </div>
 
+            @if(auth()->user()->canPerformAction('delete-customers', 'manage-customers', 'admin|management|front_desk'))
             <div class="card mt-4 border-danger">
                 <div class="card-body d-flex justify-content-between align-items-center">
                     <div>
@@ -95,6 +96,7 @@
                     </form>
                 </div>
             </div>
+            @endif
         </div>
     </div>
 @endsection

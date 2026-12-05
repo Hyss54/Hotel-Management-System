@@ -54,10 +54,10 @@
                                             </option>
                                         </select>
                                     </form>
-                                    @can('manage-rooms')
+                                    @if(auth()->user()->canPerformAction('edit-rooms', 'manage-rooms', 'admin|management'))
                                     <a href="{{ route('rooms.edit', $room) }}" class="btn btn-sm btn-outline-secondary"><i
                                             class="fas fa-edit"></i></a>
-                                    @endcan
+                                    @endif
                                 </td>
                             </tr>
                         @empty

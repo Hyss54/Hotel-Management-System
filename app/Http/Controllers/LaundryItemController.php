@@ -59,13 +59,13 @@ class LaundryItemController extends Controller
 
     public function edit(LaundryItem $laundryItem)
     {
-        $this->authorize('manage-laundry-items');
+        $this->authorizeAction('edit-laundry-items', 'manage-laundry-items');
         return view('laundry.items.edit', compact('laundryItem'));
     }
 
     public function update(Request $request, LaundryItem $laundryItem)
     {
-        $this->authorize('manage-laundry-items');
+        $this->authorizeAction('edit-laundry-items', 'manage-laundry-items');
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
@@ -83,7 +83,7 @@ class LaundryItemController extends Controller
 
     public function destroy(LaundryItem $laundryItem)
     {
-        $this->authorize('manage-laundry-items');
+        $this->authorizeAction('delete-laundry-items', 'manage-laundry-items');
         $laundryItem->delete();
         return redirect()->route('laundry-items.index')
             ->with('success', 'Laundry item deleted successfully.');

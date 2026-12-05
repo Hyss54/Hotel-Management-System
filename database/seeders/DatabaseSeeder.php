@@ -22,138 +22,17 @@ class DatabaseSeeder extends Seeder
         }
 
         // 2. Permissions
-        $permissions = [
-            'view-dashboard',
-            'manage-bookings',
-            'view-bookings',
-            'manage-customers',
-            'view-customers',
-            'manage-rooms',
-            'view-rooms',
-            'update-room-status',
-            'manage-kitchen-orders',
-            'view-kitchen-orders',
-            'manage-food-menu',
-            'view-food-menu',
-            'manage-laundry-orders',
-            'view-laundry-orders',
-            'generate-bills',
-            'view-bills',
-            'manage-payments',
-            'view-reports',
-            'view-department-reports',
-            'manage-users',
-            'manage-departments',
-            'manage-roles',
-            'view-audit-logs',
-            'manage-bar-orders',
-            'view-bar-orders',
-            'manage-bar-items',
-            'view-bar-items',
-            'manage-incidents',
-            'view-incidents',
-            'manage-housekeeping-tasks',
-            'view-housekeeping-tasks',
-            'update-housekeeping-status',
-            'manage-laundry-items',
-            'view-laundry-items',
-            'process-laundry',
-            'approve-item-modifications',
-        ];
+        $permissions = \App\Services\PrivilegeCatalog::allPermissionNames();
         foreach ($permissions as $perm) {
             Permission::firstOrCreate(['name' => $perm, 'guard_name' => 'web']);
         }
 
         // 3. Roles
-        $adminRole = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
-        $adminRole->syncPermissions($permissions);
-
-        $frontDeskRole = Role::firstOrCreate(['name' => 'front_desk', 'guard_name' => 'web']);
-        $frontDeskRole->syncPermissions([
-            'view-dashboard',
-            'manage-bookings',
-            'view-bookings',
-            'manage-customers',
-            'view-customers',
-            'view-rooms',
-            'update-room-status',
-            'generate-bills',
-            'view-bills',
-            'manage-payments',
-            'view-reports',
-            'view-kitchen-orders',
-            'view-food-menu',
-            'manage-food-menu',
-            'view-laundry-orders',
-            'view-bar-orders',
-            'manage-bar-orders',
-            'view-bar-items',
-            'manage-bar-items',
-            'manage-incidents',
-            'view-incidents',
-            'manage-housekeeping-tasks',
-            'view-housekeeping-tasks',
-            'update-housekeeping-status',
-        ]);
-
-        $kitchenRole = Role::firstOrCreate(['name' => 'kitchen', 'guard_name' => 'web']);
-        $kitchenRole->syncPermissions([
-            'view-dashboard',
-            'manage-kitchen-orders',
-            'view-kitchen-orders',
-            'manage-food-menu',
-            'view-food-menu',
-            'view-department-reports',
-            'view-customers',
-        ]);
-
-        $laundryRole = Role::firstOrCreate(['name' => 'laundry', 'guard_name' => 'web']);
-        $laundryRole->syncPermissions([
-            'view-dashboard',
-            'manage-laundry-orders',
-            'view-laundry-orders',
-            'view-department-reports',
-            'view-customers',
-            'view-laundry-items',
-            'manage-laundry-items',
-            'process-laundry',
-        ]);
-
-        $housekeepingRole = Role::firstOrCreate(['name' => 'housekeeping', 'guard_name' => 'web']);
-        $housekeepingRole->syncPermissions([
-            'view-dashboard',
-            'view-rooms',
-            'update-room-status',
-            'view-housekeeping-tasks',
-            'update-housekeeping-status',
-        ]);
-
-        $managementRole = Role::firstOrCreate(['name' => 'management', 'guard_name' => 'web']);
-        $managementRole->syncPermissions([
-            'view-dashboard',
-            'view-reports',
-            'view-department-reports',
-            'view-bookings',
-            'view-bills',
-            'view-customers',
-            'view-rooms',
-            'view-kitchen-orders',
-            'view-food-menu',
-            'manage-food-menu',
-            'view-laundry-orders',
-            'view-audit-logs',
-            'view-incidents',
-            'view-housekeeping-tasks',
-            'view-laundry-items',
-        ]);
-
-        $barRole = Role::firstOrCreate(['name' => 'bar', 'guard_name' => 'web']);
-        $barRole->syncPermissions([
-            'view-dashboard',
-            'manage-bar-orders',
-            'view-bar-orders',
-            'view-bar-items',
-        ]);
+        $roleDefaults = \App\Services\PrivilegeCatalog::roleDefaults();
+        foreach ($roleDefaults as $roleName => $rolePermissions) {
+            $role = Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);
+            $role->syncPermissions($rolePermissions);
+        }
 
         // 4. Admin user
         $mgmtDept = Department::where('name', 'Management')->first();

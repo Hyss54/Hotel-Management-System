@@ -9,17 +9,20 @@ class OrganizationController extends Controller
 {
     public function index()
     {
+        $this->authorizeAction('view-customers', null, 'admin|management|front_desk');
         $organizations = Organization::withCount('customers')->paginate(20);
         return view('organizations.index', compact('organizations'));
     }
 
     public function create()
     {
+        $this->authorizeAction('manage-customers', null, 'admin|management|front_desk');
         return view('organizations.create');
     }
 
     public function store(Request $request)
     {
+        $this->authorizeAction('manage-customers', null, 'admin|management|front_desk');
         $request->validate([
             'name' => 'required|string|max:255',
             'registration_number' => 'nullable|string|max:100',
@@ -37,6 +40,7 @@ class OrganizationController extends Controller
 
     public function show(Organization $organization)
     {
+        $this->authorizeAction('view-customers', null, 'admin|management|front_desk');
         $organization->load([
             'customers' => function ($query) {
                 $query->latest();
@@ -47,11 +51,13 @@ class OrganizationController extends Controller
 
     public function edit(Organization $organization)
     {
+        $this->authorizeAction('edit-customers', 'manage-customers', 'admin|management|front_desk');
         return view('organizations.edit', compact('organization'));
     }
 
     public function update(Request $request, Organization $organization)
     {
+        $this->authorizeAction('edit-customers', 'manage-customers', 'admin|management|front_desk');
         $request->validate([
             'name' => 'required|string|max:255',
             'registration_number' => 'nullable|string|max:100',
@@ -70,6 +76,7 @@ class OrganizationController extends Controller
 
     public function receipt(Organization $organization)
     {
+        $this->authorizeAction('view-customers', null, 'admin|management|front_desk');
         $organization->load([
             'customers.bookings' => function ($query) {
                 $query->whereIn('status', ['checked_out', 'checked_in'])
@@ -114,6 +121,7 @@ class OrganizationController extends Controller
 
     public function destroy(Organization $organization)
     {
+        $this->authorizeAction('delete-customers', 'manage-customers', 'admin|management|front_desk');
         $organization->delete();
         return redirect()->route('organizations.index')->with('success', 'Organization deleted.');
     }

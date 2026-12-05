@@ -119,7 +119,7 @@ class HousekeepingTaskController extends Controller
 
     public function edit(HousekeepingTask $housekeeping)
     {
-        Gate::authorize('manage-housekeeping-tasks');
+        $this->authorizeAction('edit-housekeeping-tasks', 'manage-housekeeping-tasks');
         $rooms = Room::where('is_active', true)->get();
         $staff = User::all(); // Simplified for now
 
@@ -128,7 +128,7 @@ class HousekeepingTaskController extends Controller
 
     public function update(Request $request, HousekeepingTask $housekeeping)
     {
-        Gate::authorize('manage-housekeeping-tasks');
+        $this->authorizeAction('edit-housekeeping-tasks', 'manage-housekeeping-tasks');
         $data = $request->validate([
             'room_id' => 'required|exists:rooms,id',
             'task_type' => 'required|string',
@@ -151,7 +151,7 @@ class HousekeepingTaskController extends Controller
 
     public function destroy(HousekeepingTask $housekeeping)
     {
-        Gate::authorize('manage-housekeeping-tasks');
+        $this->authorizeAction('delete-housekeeping-tasks', 'manage-housekeeping-tasks');
         $housekeeping->delete();
         return redirect()->route('housekeeping.index')->with('success', 'Housekeeping task deleted.');
     }

@@ -75,11 +75,13 @@
                                 </td>
                                 <td>{{ $task->created_at->format('M d, H:i') }}</td>
                                 <td class="text-end">
-                                    @can('manage-housekeeping-tasks')
+                                    @if(auth()->user()->canPerformAction('edit-housekeeping-tasks', 'manage-housekeeping-tasks'))
                                     <a href="{{ route('housekeeping.edit', $task) }}" class="btn btn-sm btn-outline-primary"
                                         title="Edit">
                                         <i class="fas fa-edit"></i>
                                     </a>
+                                    @endif
+                                    @if(auth()->user()->canPerformAction('delete-housekeeping-tasks', 'manage-housekeeping-tasks'))
                                     <form action="{{ route('housekeeping.destroy', $task) }}" method="POST"
                                         class="d-inline-block"
                                         data-confirm="Are you sure you want to delete this task?" data-confirm-title="Delete Task" data-confirm-btn="Yes, Delete Task">
@@ -88,7 +90,7 @@
                                             <i class="fas fa-trash"></i>
                                         </button>
                                     </form>
-                                    @endcan
+                                    @endif
                                 </td>
                             </tr>
                         @empty

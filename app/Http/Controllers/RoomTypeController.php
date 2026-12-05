@@ -9,17 +9,20 @@ class RoomTypeController extends Controller
 {
     public function index()
     {
+        $this->authorizeAction('view-rooms', 'manage-rooms', 'admin|management');
         $roomTypes = RoomType::withCount('rooms')->paginate(15);
         return view('room-types.index', compact('roomTypes'));
     }
 
     public function create()
     {
+        $this->authorizeAction('manage-rooms', null, 'admin|management');
         return view('room-types.create');
     }
 
     public function store(Request $request)
     {
+        $this->authorizeAction('manage-rooms', null, 'admin|management');
         $data = $request->validate([
             'name' => 'required|unique:room_types,name',
             'description' => 'nullable|string',
@@ -34,11 +37,13 @@ class RoomTypeController extends Controller
 
     public function edit(RoomType $roomType)
     {
+        $this->authorizeAction('edit-rooms', 'manage-rooms', 'admin|management');
         return view('room-types.edit', compact('roomType'));
     }
 
     public function update(Request $request, RoomType $roomType)
     {
+        $this->authorizeAction('edit-rooms', 'manage-rooms', 'admin|management');
         $data = $request->validate([
             'name' => 'required|unique:room_types,name,' . $roomType->id,
             'description' => 'nullable|string',
@@ -53,6 +58,7 @@ class RoomTypeController extends Controller
 
     public function destroy(RoomType $roomType)
     {
+        $this->authorizeAction('delete-rooms', 'manage-rooms', 'admin|management');
         if ($roomType->rooms()->exists()) {
             return back()->with('error', 'Cannot delete a room type that has rooms assigned.');
         }

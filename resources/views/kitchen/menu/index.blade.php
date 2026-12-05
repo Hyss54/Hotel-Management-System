@@ -93,10 +93,12 @@
                                 </td>
                                 <td class="text-end">
                                     <div class="btn-group">
-                                        @can('manage-food-menu')
+                                        @if(auth()->user()->canPerformAction('edit-food-menu', 'manage-food-menu'))
                                             <a href="{{ route('food-menu.edit', $item) }}" class="btn btn-sm btn-outline-primary" title="Edit Item">
                                                 <i class="fas fa-edit"></i>
                                             </a>
+                                        @endif
+                                        @if(auth()->user()->canPerformAction('delete-food-menu', 'manage-food-menu'))
                                             <form action="{{ route('food-menu.destroy', $item) }}" method="POST" class="d-inline" data-confirm="Are you sure you want to delete '{{ $item->name }}' from the food menu?" data-confirm-title="Delete Menu Item" data-confirm-btn="Yes, Delete Item">
                                                 @csrf
                                                 @method('DELETE')
@@ -104,7 +106,7 @@
                                                     <i class="fas fa-trash-alt"></i>
                                                 </button>
                                             </form>
-                                        @endcan
+                                        @endif
                                     </div>
                                 </td>
                             </tr>

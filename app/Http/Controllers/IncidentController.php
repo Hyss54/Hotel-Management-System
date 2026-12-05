@@ -60,7 +60,7 @@ class IncidentController extends Controller
 
     public function edit(Incident $incident)
     {
-        Gate::authorize('manage-incidents');
+        $this->authorizeAction('edit-incidents', 'manage-incidents');
         $customers = Customer::where('is_active', true)->get();
         $rooms = Room::where('is_active', true)->get();
         return view('incidents.edit', compact('incident', 'customers', 'rooms'));
@@ -68,7 +68,7 @@ class IncidentController extends Controller
 
     public function update(Request $request, Incident $incident)
     {
-        Gate::authorize('manage-incidents');
+        $this->authorizeAction('edit-incidents', 'manage-incidents');
         $data = $request->validate([
             'customer_id' => 'nullable|exists:customers,id',
             'room_id' => 'nullable|exists:rooms,id',

@@ -75,10 +75,12 @@
                                             title="View Details">
                                             <i class="fas fa-eye"></i>
                                         </a>
-                                        <a href="{{ route('organizations.edit', $org) }}"
-                                            class="btn btn-sm btn-outline-secondary" title="Edit">
-                                            <i class="fas fa-edit"></i>
-                                        </a>
+                                        @if(auth()->user()->canPerformAction('edit-customers', 'manage-customers', 'admin|management|front_desk'))
+                                            <a href="{{ route('organizations.edit', $org) }}"
+                                                class="btn btn-sm btn-outline-secondary" title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>

@@ -20,7 +20,7 @@
                             <th>Name</th>
                             <th>Email</th>
                             <th>Department</th>
-                            <th>Role</th>
+                            <th>Role &amp; Privileges</th>
                             <th>Status</th>
                             <th>Actions</th>
                         </tr>
@@ -41,6 +41,13 @@
                                     @foreach($user->roles as $role)
                                         <span class="badge bg-info">{{ str_replace('_', ' ', ucfirst($role->name)) }}</span>
                                     @endforeach
+                                    @if($user->has_custom_permissions)
+                                        <div class="mt-1">
+                                            <span class="badge bg-light text-dark border" style="font-size: 0.7rem;">
+                                                <i class="fas fa-user-shield text-primary me-1"></i>{{ $user->permissions->count() }} custom privilege(s)
+                                            </span>
+                                        </div>
+                                    @endif
                                 </td>
                                 <td>
                                     @if($user->is_active)
@@ -55,24 +62,28 @@
                                             data-bs-toggle="modal" data-bs-target="#viewUserModal{{ $user->id }}">
                                             <i class="fas fa-eye"></i>
                                         </button>
-                                        <a href="{{ route('users.edit', $user) }}" class="btn btn-sm btn-outline-secondary me-1"
-                                            title="Edit">
-                                            <i class="fas fa-edit"></i>
-                                        </a>
-                                        @if($user->id !== auth()->id())
-                                            <form action="{{ route('users.destroy', $user) }}" method="POST" class="d-inline"
-                                                data-confirm="Are you sure you want to delete '{{ $user->name }}'? This action cannot be undone." data-confirm-title="Delete User" data-confirm-btn="Yes, Delete User">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete User">
+                                        @if(auth()->user()->canPerformAction('edit-users', 'manage-users', 'admin'))
+                                            <a href="{{ route('users.edit', $user) }}" class="btn btn-sm btn-outline-secondary me-1"
+                                                title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                        @endif
+                                        @if(auth()->user()->canPerformAction('delete-users', 'manage-users', 'admin'))
+                                            @if($user->id !== auth()->id())
+                                                <form action="{{ route('users.destroy', $user) }}" method="POST" class="d-inline"
+                                                    data-confirm="Are you sure you want to delete '{{ $user->name }}'? This action cannot be undone." data-confirm-title="Delete User" data-confirm-btn="Yes, Delete User">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete User">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                            @else
+                                                <button type="button" class="btn btn-sm btn-outline-danger disabled"
+                                                    title="Cannot delete your own account">
                                                     <i class="fas fa-trash"></i>
                                                 </button>
-                                            </form>
-                                        @else
-                                            <button type="button" class="btn btn-sm btn-outline-danger disabled"
-                                                title="Cannot delete your own account">
-                                                <i class="fas fa-trash"></i>
-                                            </button>
+                                            @endif
                                         @endif
                                     </div>
 
@@ -137,13 +148,34 @@
                                                             <th class="text-muted">Registered On</th>
                                                             <td>{{ $user->created_at->format('M d, Y') }}</td>
                                                         </tr>
+                                                        <tr>
+                                                            <th class="text-muted">Privileges</th>
+                                                            <td>
+                                                                @php
+                                                                    $displayPerms = $user->has_custom_permissions
+                                                                        ? $user->permissions
+                                                                        : $user->getAllPermissions();
+                                                                @endphp
+                                                                @if($displayPerms->isEmpty())
+                                                                    <span class="text-muted small">None assigned</span>
+                                                                @else
+                                                                    <div class="d-flex flex-wrap gap-1">
+                                                                        @foreach($displayPerms as $perm)
+                                                                            <span class="badge bg-light text-dark border" style="font-size: 0.7rem;">{{ $perm->name }}</span>
+                                                                        @endforeach
+                                                                    </div>
+                                                                @endif
+                                                            </td>
+                                                        </tr>
                                                     </table>
                                                 </div>
                                                 <div class="modal-footer">
                                                     <button type="button" class="btn btn-secondary"
                                                         data-bs-dismiss="modal">Close</button>
-                                                    <a href="{{ route('users.edit', $user) }}" class="btn btn-primary">Edit
-                                                        User</a>
+                                                    @if(auth()->user()->canPerformAction('edit-users', 'manage-users', 'admin'))
+                                                        <a href="{{ route('users.edit', $user) }}" class="btn btn-primary">Edit
+                                                            User</a>
+                                                    @endif
                                                 </div>
                                             </div>
                                         </div>

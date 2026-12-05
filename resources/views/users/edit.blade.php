@@ -80,6 +80,8 @@
                     </div>
                 </div>
 
+                @include('users._privileges', ['autoLoadRoleDefaults' => false])
+
                 <div class="row">
                     <div class="col-md-12">
                         <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Update User</button>
