@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Organization;
+use App\Rules\PhoneNumber;
 use Illuminate\Http\Request;
 
 class OrganizationController extends Controller
@@ -26,7 +27,7 @@ class OrganizationController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'registration_number' => 'nullable|string|max:100',
-            'phone' => 'required|string|max:20',
+            'phone' => ['required', 'string', new PhoneNumber],
             'email' => 'nullable|email|max:255',
             'address' => 'nullable|string|max:500',
             'notes' => 'nullable|string',
@@ -61,7 +62,7 @@ class OrganizationController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'registration_number' => 'nullable|string|max:100',
-            'phone' => 'required|string|max:20',
+            'phone' => ['required', 'string', new PhoneNumber],
             'email' => 'nullable|email|max:255',
             'address' => 'nullable|string|max:500',
             'notes' => 'nullable|string',

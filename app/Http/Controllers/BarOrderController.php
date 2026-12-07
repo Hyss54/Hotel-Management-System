@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\BarOrder;
 use App\Models\BarOrderItem;
 use App\Models\BarItem;
+use App\Rules\PhoneNumber;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -36,6 +37,7 @@ class BarOrderController extends Controller
         if ($request->customer_type === 'walkin') {
             $request->validate([
                 'walk_in_name' => 'required|string|max:255',
+                'walk_in_phone' => ['nullable', 'string', new PhoneNumber],
                 'items'        => 'required|array|min:1',
                 'items.*.item_name'  => 'required|string',
                 'items.*.quantity'   => 'required|integer|min:1',

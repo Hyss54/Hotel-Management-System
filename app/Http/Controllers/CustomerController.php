@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Customer;
 use App\Models\Organization;
+use App\Rules\PhoneNumber;
 use Illuminate\Http\Request;
 
 class CustomerController extends Controller
@@ -39,13 +40,13 @@ class CustomerController extends Controller
         $this->authorizeAction('manage-customers', null, 'admin|management|front_desk');
         $request->validate([
             'name' => 'required|string|max:255',
-            'phone' => 'required|string|max:20',
+            'phone' => ['required', 'string', new PhoneNumber],
             'email' => 'nullable|email',
             'type' => 'required|in:individual,organization',
             'organization_id' => 'nullable|exists:organizations,id',
             'id_number' => 'nullable|string',
             'emergency_contact_name' => 'nullable|string|max:255',
-            'emergency_contact_phone' => 'nullable|string|max:20',
+            'emergency_contact_phone' => ['nullable', 'string', new PhoneNumber],
         ]);
         Customer::create($request->all());
         return redirect()->route('customers.index')->with('success', 'Customer registered successfully.');
@@ -70,11 +71,11 @@ class CustomerController extends Controller
         $this->authorizeAction('edit-customers', 'manage-customers', 'admin|management|front_desk');
         $request->validate([
             'name' => 'required|string|max:255',
-            'phone' => 'required|string|max:20',
+            'phone' => ['required', 'string', new PhoneNumber],
             'email' => 'nullable|email',
             'type' => 'required|in:individual,organization',
             'emergency_contact_name' => 'nullable|string|max:255',
-            'emergency_contact_phone' => 'nullable|string|max:20',
+            'emergency_contact_phone' => ['nullable', 'string', new PhoneNumber],
         ]);
         $customer->update($request->all());
         return redirect()->route('customers.show', $customer)->with('success', 'Customer updated.');

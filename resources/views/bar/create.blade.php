@@ -52,8 +52,14 @@
                             placeholder="e.g. Mary (table 5)" autocomplete="off">
                         <div class="mt-2">
                             <label class="form-label text-muted small">Phone (optional)</label>
-                            <input type="text" name="walk_in_phone" class="form-control form-control-sm"
-                                placeholder="+233...">
+                            <input type="tel" name="walk_in_phone"
+                                class="form-control form-control-sm @error('walk_in_phone') is-invalid @enderror"
+                                value="{{ old('walk_in_phone') }}"
+                                minlength="10" maxlength="20"
+                                pattern="\+?(?:[ \-]*\d){10,15}[ \-]*"
+                                title="Enter 10 to 15 digits (optional leading +)"
+                                placeholder="+233... (10–15 digits)">
+                            @error('walk_in_phone')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                     </div>
 
