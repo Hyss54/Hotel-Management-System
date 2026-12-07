@@ -92,6 +92,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('bookings', BookingController::class);
         Route::post('bookings/{booking}/check-in', [BookingController::class, 'checkIn'])->name('bookings.check-in');
         Route::post('bookings/{booking}/check-out', [BookingController::class, 'checkOut'])->name('bookings.check-out');
+        Route::patch('bookings/{booking}/extend', [BookingController::class, 'extendStay'])->name('bookings.extend');
 
         Route::get('/frontdesk', [FrontDeskController::class, 'index'])->name('frontdesk.index');
         Route::get('/frontdesk/search', [FrontDeskController::class, 'search'])->name('frontdesk.search');

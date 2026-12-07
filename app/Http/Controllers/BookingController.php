@@ -109,7 +109,92 @@ class BookingController extends Controller
         $this->authorizeAction('view-bookings', null, 'admin|management|front_desk');
         $booking->load(['customer.organization', 'room.roomType', 'kitchenOrders.items', 'laundryOrders.items', 'barOrders.items', 'bill.payments', 'createdBy']);
         $pendingOrders = $pendingOrderService->forBooking($booking);
-        return view('bookings.show', compact('booking', 'pendingOrders'));
+        $nextReservation = Booking::with('customer')
+            ->where('room_id', $booking->room_id)
+            ->where('id', '!=', $booking->id)
+            ->whereIn('status', ['reserved', 'checked_in'])
+            ->whereDate('check_in_date', '>=', $booking->check_in_date->format('Y-m-d'))
+            ->orderBy('check_in_date')
+            ->first();
+
+        return view('bookings.show', compact('booking', 'pendingOrders', 'nextReservation'));
+    }
+
+    public function extendStay(Request $request, Booking $booking)
+    {
+        $this->authorizeAction('edit-bookings', 'manage-bookings', 'admin|management|front_desk');
+
+        if (!in_array($booking->status, ['reserved', 'checked_in'])) {
+            return back()->with('error', 'Only reserved or checked-in bookings can have their stay updated.');
+        }
+
+        if ($booking->bill()->exists()) {
+            return back()->with('error', 'Cannot modify stay dates after a bill has been generated.');
+        }
+
+        $checkInDate = $booking->check_in_date->copy()->startOfDay();
+
+        $request->validate([
+            'check_out_date' => ['required', 'date', 'after:' . $checkInDate->format('Y-m-d')],
+        ]);
+
+        $newCheckOut = \Carbon\Carbon::parse($request->check_out_date)->startOfDay();
+        $oldCheckOut = $booking->check_out_date->copy()->startOfDay();
+
+        if ($newCheckOut->equalTo($oldCheckOut)) {
+            return back()->with('info', 'Check-out date is unchanged.');
+        }
+
+        $newNights = (int) $checkInDate->diffInDays($newCheckOut);
+
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () use ($booking, $newCheckOut, $newNights) {
+                $lockedBooking = Booking::where('id', $booking->id)->lockForUpdate()->firstOrFail();
+
+                if (!in_array($lockedBooking->status, ['reserved', 'checked_in'])) {
+                    throw new \Exception('Only reserved or checked-in bookings can have their stay updated.');
+                }
+
+                if ($lockedBooking->bill()->exists()) {
+                    throw new \Exception('Cannot modify stay dates after a bill has been generated.');
+                }
+
+                $room = Room::with('roomType')->where('id', $lockedBooking->room_id)->lockForUpdate()->firstOrFail();
+
+                $conflictingBooking = Booking::overlapping(
+                    $room->id,
+                    $lockedBooking->check_in_date->format('Y-m-d'),
+                    $newCheckOut->format('Y-m-d'),
+                    $lockedBooking->id
+                )->lockForUpdate()->with('customer')->first();
+
+                if ($conflictingBooking) {
+                    throw new \Exception(
+                        'Cannot extend stay: Room ' . $room->room_number .
+                        ' is already reserved for ' . ($conflictingBooking->customer->name ?? 'another guest') .
+                        ' from ' . $conflictingBooking->check_in_date->format('M d, Y') .
+                        ' to ' . $conflictingBooking->check_out_date->format('M d, Y') . '.'
+                    );
+                }
+
+                $newRoomCharge = round((float) $room->roomType->price_per_night * $newNights, 2);
+
+                $lockedBooking->update([
+                    'check_out_date' => $newCheckOut->format('Y-m-d'),
+                    'nights' => $newNights,
+                    'room_charge' => $newRoomCharge,
+                ]);
+            });
+        } catch (\Exception $e) {
+            return back()->withErrors(['check_out_date' => $e->getMessage()])->withInput();
+        }
+
+        $actionLabel = $newCheckOut->gt($oldCheckOut) ? 'extended' : 'updated';
+
+        return redirect()->route('bookings.show', $booking)->with(
+            'success',
+            "Stay {$actionLabel} to {$newCheckOut->format('M d, Y')} ({$newNights} night(s)). Room charges updated automatically."
+        );
     }
 
     public function checkIn(Booking $booking)
