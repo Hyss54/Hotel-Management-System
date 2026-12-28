@@ -31,15 +31,10 @@
                             </div>
 
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">Phone Number *</label>
-                                <input type="tel" name="phone" class="form-control @error('phone') is-invalid @enderror"
-                                    value="{{ old('phone') }}"
-                                    minlength="10" maxlength="20"
-                                    pattern="\+?(?:[ \-]*\d){10,15}[ \-]*"
-                                    title="Enter 10 to 15 digits (optional leading +)"
-                                    placeholder="e.g. 0504295350 or +233504295350" required>
-                                @error('phone')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                                <small class="text-muted">Must be 10 to 15 digits (optional leading +).</small>
+                                <x-phone-input
+                                    name="phone"
+                                    label="Phone Number"
+                                    :required="true" />
                             </div>
 
                             <div class="col-md-6 mb-3">

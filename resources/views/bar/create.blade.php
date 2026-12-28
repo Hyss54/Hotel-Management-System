@@ -17,14 +17,14 @@
                         <div class="d-flex gap-3">
                             <div class="form-check">
                                 <input class="form-check-input" type="radio" name="customer_type" id="type_existing"
-                                    value="existing" checked>
+                                    value="existing" {{ old('customer_type', 'existing') !== 'walkin' ? 'checked' : '' }}>
                                 <label class="form-check-label" for="type_existing">
                                     <i class="fas fa-user-check text-primary me-1"></i> Registered Guest
                                 </label>
                             </div>
                             <div class="form-check">
                                 <input class="form-check-input" type="radio" name="customer_type" id="type_walkin"
-                                    value="walkin">
+                                    value="walkin" {{ old('customer_type') === 'walkin' ? 'checked' : '' }}>
                                 <label class="form-check-label" for="type_walkin">
                                     <i class="fas fa-walking text-success me-1"></i> Walk-in Guest (Quick Sale)
                                 </label>
@@ -51,15 +51,13 @@
                         <input type="text" name="walk_in_name" id="walk_in_name" class="form-control"
                             placeholder="e.g. Mary (table 5)" autocomplete="off">
                         <div class="mt-2">
-                            <label class="form-label text-muted small">Phone (optional)</label>
-                            <input type="tel" name="walk_in_phone"
-                                class="form-control form-control-sm @error('walk_in_phone') is-invalid @enderror"
-                                value="{{ old('walk_in_phone') }}"
-                                minlength="10" maxlength="20"
-                                pattern="\+?(?:[ \-]*\d){10,15}[ \-]*"
-                                title="Enter 10 to 15 digits (optional leading +)"
-                                placeholder="+233... (10–15 digits)">
-                            @error('walk_in_phone')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            <x-phone-input
+                                name="walk_in_phone"
+                                label="Phone (optional)"
+                                :required="false"
+                                :small="true"
+                                :check-duplicate="true"
+                                existing-select-id="customer_id" />
                         </div>
                     </div>
 

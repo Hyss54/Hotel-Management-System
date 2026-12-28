@@ -8,6 +8,7 @@ use App\Models\FoodItem;
 use App\Models\KitchenOrder;
 use App\Models\KitchenOrderItem;
 use App\Rules\PhoneNumber;
+use App\Support\PhoneHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -35,16 +36,18 @@ class KitchenOrderController extends Controller
     {
         // Determine customer: existing or new walk-in
         if ($request->customer_type === 'walkin') {
+            $walkInPhoneCountry = $request->input('walk_in_phone_country');
             $request->validate([
                 'walk_in_name' => 'required|string|max:255',
-                'walk_in_phone' => ['nullable', 'string', new PhoneNumber],
+                'walk_in_phone' => ['nullable', 'string', new PhoneNumber($walkInPhoneCountry)],
                 'items'        => 'required|array|min:1',
                 'items.*.quantity'   => 'required|integer|min:1',
                 'items.*.unit_price' => 'required|numeric|min:0',
             ]);
+            $normalizedWalkInPhone = PhoneHelper::normalize($request->input('walk_in_phone'), $walkInPhoneCountry);
             $walkIn = Customer::create([
                 'name'      => trim($request->walk_in_name),
-                'phone'     => $request->walk_in_phone ?: 'N/A',
+                'phone'     => $normalizedWalkInPhone ?: 'N/A',
                 'type'      => 'individual',
                 'is_active' => true,
                 'notes'     => 'Walk-in customer (kitchen sale)',

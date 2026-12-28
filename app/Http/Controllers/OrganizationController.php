@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Organization;
 use App\Rules\PhoneNumber;
+use App\Support\PhoneHelper;
 use Illuminate\Http\Request;
 
 class OrganizationController extends Controller
@@ -24,16 +25,21 @@ class OrganizationController extends Controller
     public function store(Request $request)
     {
         $this->authorizeAction('manage-customers', null, 'admin|management|front_desk');
+        $phoneCountry = $request->input('phone_country');
+
         $request->validate([
             'name' => 'required|string|max:255',
             'registration_number' => 'nullable|string|max:100',
-            'phone' => ['required', 'string', new PhoneNumber],
+            'phone' => ['required', 'string', new PhoneNumber($phoneCountry)],
             'email' => 'nullable|email|max:255',
             'address' => 'nullable|string|max:500',
             'notes' => 'nullable|string',
         ]);
 
-        Organization::create($request->all());
+        $data = $request->except(['phone_country']);
+        $data['phone'] = PhoneHelper::normalize($request->input('phone'), $phoneCountry) ?? $request->input('phone');
+
+        Organization::create($data);
 
         return redirect()->route('organizations.index')
             ->with('success', 'Organization registered successfully.');
@@ -59,17 +65,22 @@ class OrganizationController extends Controller
     public function update(Request $request, Organization $organization)
     {
         $this->authorizeAction('edit-customers', 'manage-customers', 'admin|management|front_desk');
+        $phoneCountry = $request->input('phone_country');
+
         $request->validate([
             'name' => 'required|string|max:255',
             'registration_number' => 'nullable|string|max:100',
-            'phone' => ['required', 'string', new PhoneNumber],
+            'phone' => ['required', 'string', new PhoneNumber($phoneCountry)],
             'email' => 'nullable|email|max:255',
             'address' => 'nullable|string|max:500',
             'notes' => 'nullable|string',
             'is_active' => 'required|boolean',
         ]);
 
-        $organization->update($request->all());
+        $data = $request->except(['phone_country']);
+        $data['phone'] = PhoneHelper::normalize($request->input('phone'), $phoneCountry) ?? $request->input('phone');
+
+        $organization->update($data);
 
         return redirect()->route('organizations.show', $organization)
             ->with('success', 'Organization updated successfully.');

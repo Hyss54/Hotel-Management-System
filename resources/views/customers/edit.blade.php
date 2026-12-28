@@ -20,15 +20,11 @@
                             value="{{ old('emergency_contact_name', $customer->emergency_contact_name) }}">
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Emergency Contact Phone</label>
-                        <input type="tel" name="emergency_contact_phone"
-                            class="form-control @error('emergency_contact_phone') is-invalid @enderror"
-                            value="{{ old('emergency_contact_phone', $customer->emergency_contact_phone) }}"
-                            minlength="10" maxlength="20"
-                            pattern="\+?(?:[ \-]*\d){10,15}[ \-]*"
-                            title="Enter 10 to 15 digits (optional leading +)"
-                            placeholder="e.g. 0241234567 or +233241234567">
-                        @error('emergency_contact_phone')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        <x-phone-input
+                            name="emergency_contact_phone"
+                            label="Emergency Contact Phone"
+                            :value="$customer->emergency_contact_phone"
+                            :required="false" />
                     </div>
                 </div>
 
@@ -49,15 +45,13 @@
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Phone Number *</label>
-                        <input type="tel" name="phone" class="form-control @error('phone') is-invalid @enderror"
-                            value="{{ old('phone', $customer->phone) }}"
-                            minlength="10" maxlength="20"
-                            pattern="\+?(?:[ \-]*\d){10,15}[ \-]*"
-                            title="Enter 10 to 15 digits (optional leading +)"
-                            placeholder="e.g. 0504295350 or +233504295350" required>
-                        @error('phone')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        <small class="text-muted">Must be 10 to 15 digits (optional leading +).</small>
+                        <x-phone-input
+                            name="phone"
+                            label="Phone Number"
+                            :value="$customer->phone"
+                            :required="true"
+                            :check-duplicate="true"
+                            :ignore-customer-id="$customer->id" />
                     </div>
 
                     <div class="col-md-6 mb-3">

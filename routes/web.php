@@ -80,6 +80,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('rooms/{room}/status', [RoomController::class, 'updateStatus'])->name('rooms.updateStatus');
     });
 
+    // Phone duplicate lookup (used by guest forms, kitchen & bar walk-ins)
+    Route::middleware(['role_or_permission:admin|management|front_desk|kitchen|bar|manage-customers|edit-customers|delete-customers|view-customers|manage-kitchen-orders|manage-bar-orders'])->group(function () {
+        Route::get('api/customers/check-phone', [CustomerController::class, 'checkPhone'])->name('customers.check-phone');
+    });
+
     // Customers & Organizations
     Route::middleware(['role_or_permission:admin|management|front_desk|manage-customers|edit-customers|delete-customers|view-customers'])->group(function () {
         Route::resource('customers', CustomerController::class);
